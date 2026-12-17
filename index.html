@@ -425,6 +425,16 @@
       } catch (e) { return ''; }
     })();
 
+    const initialPageParam = (() => {
+      try {
+        return new URLSearchParams(window.location.search).get('page') || '';
+      } catch (e) { return ''; }
+    })();
+
+    if (initialPageParam === 'booking') {
+      session = { role: 'client', name: 'ລູກຄ້າທົ່ວໄປ' };
+    }
+
     const firstBranchDefault = (db.branches && db.branches[0]) ? db.branches[0].id : 'b1';
 
     const uiState = {
@@ -538,7 +548,6 @@
       return b ? b.name : 'ບໍ່ລະບຸສາຂາ';
     }
 
-    // ດຶງ ID ສາຂາທີ່ກຳລັງໃຊ້ງານຢູ່ປັດຈຸບັນ (ບໍ່ Hardcode b1 ອີກຕໍ່ໄປ)
     function getActiveWorkingBranchId() {
       const allowed = getAllowedBranches();
       if (allowed.length === 0) return '';
@@ -551,7 +560,6 @@
       return allowed[0].id;
     }
 
-    // ເວລາເລືອກສາຂາຢູ່ໜ້າໃດກໍຕາມ ໃຫ້ Sync ໄປຫາທຸກໜ້າພ້ອມກັນ
     function setGlobalSelectedBranch(branchVal, shouldRender = true) {
       uiState.selectedBranch = branchVal;
       const allowed = getAllowedBranches();
@@ -855,44 +863,96 @@
       showToast(`ຢືນຢັນບັນຊີ ແລະ Login ເຂົ້າ ${getBranding().clinicName} ສຳເລັດ!`);
     }
 
+function toggleLoginPassVisibility() {
+      const inp = document.getElementById('login-pass');
+      const btn = document.getElementById('toggle-pass-btn');
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btn) btn.textContent = 'ເຊື່ອງ';
+      } else {
+        inp.type = 'password';
+        if (btn) btn.textContent = 'ເບິ່ງ';
+      }
+    }
+
     function renderLogin() {
       const b = getBranding();
       const pendingInvites = (db.invitations || []).filter(i => i.status === 'pending');
 
       return `
-        <div class="min-h-screen flex items-center justify-center p-4">
-          <div class="lavender-card rounded-3xl w-full max-w-md p-7 space-y-6">
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+          <div class="lavender-card rounded-3xl w-full max-w-md p-5 sm:p-7 space-y-5">
             <div class="text-center space-y-2">
               <div class="flex justify-center">${renderLogoBadge('w-16 h-16', 'text-xl')}</div>
-              <h1 class="text-2xl font-bold text-purple-950">${escapeHtml(b.clinicName)}</h1>
-              <p class="text-xs text-slate-500">${escapeHtml(b.clinicSubtitle || 'ລະບົບບໍລິຫານຄລີນິກຄວາມງາມ & ຈອງຄິວອອນລາຍ')}</p>
+              <h1 class="text-xl sm:text-2xl font-bold text-purple-950">${escapeHtml(b.clinicName)}</h1>
+              <p class="text-xs text-slate-500">${escapeHtml(b.clinicSubtitle || 'ຍິນດີຕ້ອນຮັບເຂົ້າສູ່ລະບົບ')}</p>
             </div>
 
-            <form onsubmit="handleLogin(event)" class="space-y-3.5">
+            <form onsubmit="handleLogin(event)" class="space-y-3.5 bg-purple-50/50 border border-purple-100 rounded-2xl p-4">
+              <div class="text-xs font-bold text-purple-950">ເຂົ້າສູ່ລະບົບ (ແອັດມີນ & ພະນັກງານ)</div>
+
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">ອີເມວ / ຊື່ຜູ້ໃຊ້</label>
-                <input id="login-email" type="text" required value="admin@momay.la" class="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:border-purple-500" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ອີເມວ</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                  placeholder="example@email.com"
+                  class="w-full px-4 py-3 rounded-xl border border-purple-200 text-sm focus:outline-none focus:border-purple-500 bg-white"
+                />
               </div>
+
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">ລະຫັດຜ່ານ</label>
-                <input id="login-pass" type="password" required value="admin" class="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:border-purple-500" />
+                <div class="relative flex items-center">
+                  <input
+                    id="login-pass"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="ປ້ອນລະຫັດຜ່ານ"
+                    class="w-full pl-4 pr-16 py-3 rounded-xl border border-purple-200 text-sm focus:outline-none focus:border-purple-500 bg-white"
+                  />
+                  <button
+                    id="toggle-pass-btn"
+                    type="button"
+                    onclick="toggleLoginPassVisibility()"
+                    class="absolute right-2.5 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-700 text-[11px] font-bold hover:bg-purple-200 transition"
+                  >
+                    ເບິ່ງ
+                  </button>
+                </div>
               </div>
-              <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md hover:opacity-95 transition">
-                ເຂົ້າສູ່ລະບົບແອັດມີນ / ພະນັກງານ
+
+              <button
+                type="submit"
+                class="w-full py-3 rounded-xl lavender-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition"
+              >
+                ເຂົ້າສູ່ລະບົບ
               </button>
             </form>
 
-            <div class="border-t border-purple-100 pt-4 space-y-2.5">
-              <button onclick="loginAsClient()" class="w-full py-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-sm transition flex items-center justify-center gap-2">
-                <span>ເຂົ້າໜ້າຈອງຄິວສຳລັບລູກຄ້າ (Client Portal)</span>
+            <div class="pt-1 space-y-2.5">
+              <button
+                type="button"
+                onclick="loginAsClient()"
+                class="w-full py-3 rounded-2xl border border-purple-200 bg-white hover:bg-purple-50 text-purple-900 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2"
+              >
+                <span>📅 ເຂົ້າໜ້າຈອງຄິວສຳລັບລູກຄ້າ</span>
               </button>
-              <button onclick="openEmployeeInboxModal()" class="w-full py-2.5 rounded-2xl border border-purple-200 hover:bg-purple-50 text-purple-700 font-bold text-xs transition flex items-center justify-center gap-2">
-                <span>📩 ກ່ອງຈົດໝາຍເຊີນພະນັກງານ (Email Inbox)</span>
-                ${pendingInvites.length > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">${pendingInvites.length}</span>` : ''}
-              </button>
-              <div class="text-[11px] text-slate-400 text-center pt-1">
-                ທົດລອງ: <b>admin@momay.la</b> (admin) • <b>staff1@momay.la</b> (1234)
-              </div>
+
+              ${pendingInvites.length > 0 ? `
+                <button
+                  type="button"
+                  onclick="openEmployeeInboxModal()"
+                  class="w-full py-2.5 rounded-2xl border border-purple-200 hover:bg-purple-50 text-purple-700 font-bold text-xs transition flex items-center justify-center gap-2"
+                >
+                  <span>📩 ກ່ອງຈົດໝາຍເຊີນພະນັກງານ</span>
+                  <span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">${pendingInvites.length}</span>
+                </button>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -919,6 +979,7 @@
         return;
       }
       session = { role: user.role, userId: user.id, name: user.name };
+      saveDB(db);
       saveSession(session);
       const allowed = getAllowedBranches();
       if (!isAdmin() && allowed.length > 0) {
@@ -961,36 +1022,33 @@
 
       return `
         <div class="min-h-screen pb-12">
-          <header class="bg-white/90 backdrop-blur-md border-b border-purple-100 sticky top-0 z-30">
-            <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                ${renderLogoBadge('w-10 h-10', 'text-sm')}
-                <div>
-                  <div class="font-bold text-sm text-purple-950">${escapeHtml(b.clinicName)} — ຈອງຄິວອອນລາຍ</div>
-                  <div class="text-[11px] text-purple-600">ເລືອກສາຂາ ແລະ ບໍລິການທີ່ທ່ານຕ້ອງການ</div>
+          <header class="bg-white/95 backdrop-blur-md border-b border-purple-100 sticky top-0 z-30">
+            <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${renderLogoBadge('w-9 h-9 sm:w-10 sm:h-10', 'text-xs sm:text-sm')}
+                <div class="min-w-0">
+                  <div class="font-bold text-xs sm:text-sm text-purple-950 truncate">${escapeHtml(b.clinicName)} — ຈອງຄິວອອນລາຍ</div>
+                  <div class="text-[10px] sm:text-[11px] text-purple-600 truncate">ເລືອກສາຂາ ແລະ ບໍລິການທີ່ທ່ານຕ້ອງການ</div>
                 </div>
               </div>
-              <button onclick="logout()" class="px-3.5 py-2 rounded-xl border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50">
-                ກັບໄປໜ້າແອັດມີນ
-              </button>
             </div>
           </header>
 
-          <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+          <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
             ${uiState.clientPortalBooked ? `
-              <div class="lavender-card rounded-3xl p-8 text-center space-y-4">
+              <div class="lavender-card rounded-3xl p-6 sm:p-8 text-center space-y-4">
                 <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-2xl font-bold">✓</div>
-                <h2 class="text-xl font-bold text-purple-950">ສົ່ງຂໍ້ມູນການຈອງຄິວສຳເລັດແລ້ວ!</h2>
-                <p class="text-sm text-slate-600">ຄິວຂອງທ່ານຖືກສົ່ງໄປທີ່ <b>${escapeHtml(branch ? branch.name : '')}</b> ວັນທີ <b>${uiState.clientPortalDate}</b> ເວລາ <b>${uiState.clientPortalTime}</b></p>
+                <h2 class="text-lg sm:text-xl font-bold text-purple-950">ສົ່ງຂໍ້ມູນການຈອງຄິວສຳເລັດແລ້ວ!</h2>
+                <p class="text-xs sm:text-sm text-slate-600">ຄິວຂອງທ່ານຖືກສົ່ງໄປທີ່ <b>${escapeHtml(branch ? branch.name : '')}</b> ວັນທີ <b>${uiState.clientPortalDate}</b> ເວລາ <b>${uiState.clientPortalTime}</b></p>
                 <button onclick="uiState.clientPortalBooked=false; uiState.clientPortalCart=[]; render();" class="px-6 py-3 rounded-2xl lavender-gradient text-white text-sm font-bold">
                   ຈອງຄິວເພີ່ມເຕີມ
                 </button>
               </div>
             ` : `
-              <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
                 <div class="lg:col-span-2 space-y-4">
                   <div class="lavender-card rounded-3xl p-4 space-y-3">
-                    <div class="font-bold text-sm text-purple-950">1. ເລືອກສາຂາທີ່ສະດວກ (${db.branches.length} ສາຂາ)</div>
+                    <div class="font-bold text-xs sm:text-sm text-purple-950">1. ເລືອກສາຂາທີ່ສະດວກ (${db.branches.length} ສາຂາ)</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       ${db.branches.map(br => `
                         <button type="button" onclick="uiState.clientPortalBranchId='${br.id}'; render();" class="p-3 rounded-2xl border text-left transition ${uiState.clientPortalBranchId === br.id ? 'border-purple-600 bg-purple-50' : 'border-slate-200 bg-white'}">
@@ -1003,7 +1061,7 @@
 
                   <div class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="font-bold text-sm text-purple-950">2. ເລືອກລາຍການບໍລິການ</div>
+                      <div class="font-bold text-xs sm:text-sm text-purple-950">2. ເລືອກລາຍການບໍລິການ</div>
                       <div class="flex flex-wrap gap-1.5">
                         ${categories.map(cat => `
                           <button type="button" onclick="uiState.clientPortalCategory='${escapeHtml(cat)}'; render();" class="px-3 py-1 rounded-full text-xs font-semibold ${uiState.clientPortalCategory === cat ? 'bg-purple-600 text-white' : 'bg-white border border-purple-100 text-purple-700'}">
@@ -1041,26 +1099,26 @@
                   </div>
                 </div>
 
-                <div class="lavender-card rounded-3xl p-5 space-y-4 h-fit">
+                <div class="lavender-card rounded-3xl p-4 sm:p-5 space-y-4 h-fit">
                   <div class="font-bold text-sm text-purple-950 border-b border-purple-100 pb-2">3. ຢືນຢັນຂໍ້ມູນການຈອງ</div>
                   <form onsubmit="submitClientBooking(event)" class="space-y-3">
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">ວັນທີນັດໝາຍ</label>
-                        <input type="date" required value="${uiState.clientPortalDate}" onchange="uiState.clientPortalDate=this.value" class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+                        <input type="date" required value="${uiState.clientPortalDate}" onchange="uiState.clientPortalDate=this.value" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 text-xs bg-white" />
                       </div>
                       <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">ເວລາ</label>
-                        <input type="time" required value="${uiState.clientPortalTime}" onchange="uiState.clientPortalTime=this.value" class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+                        <input type="time" required value="${uiState.clientPortalTime}" onchange="uiState.clientPortalTime=this.value" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 text-xs bg-white" />
                       </div>
                     </div>
                     <div>
                       <label class="block text-[11px] font-semibold text-slate-500 mb-1">ຊື່ ແລະ ນາມສະກຸນ *</label>
-                      <input type="text" required value="${escapeHtml(uiState.clientPortalName)}" oninput="uiState.clientPortalName=this.value" placeholder="ປ້ອນຊື່ຂອງທ່ານ" class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+                      <input type="text" required value="${escapeHtml(uiState.clientPortalName)}" oninput="uiState.clientPortalName=this.value" placeholder="ປ້ອນຊື່ຂອງທ່ານ" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 text-xs bg-white" />
                     </div>
                     <div>
                       <label class="block text-[11px] font-semibold text-slate-500 mb-1">ເບີໂທ / WhatsApp *</label>
-                      <input type="text" required value="${escapeHtml(uiState.clientPortalPhone)}" oninput="uiState.clientPortalPhone=this.value" placeholder="020 xxxx xxxx" class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+                      <input type="text" required value="${escapeHtml(uiState.clientPortalPhone)}" oninput="uiState.clientPortalPhone=this.value" placeholder="020 xxxx xxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 text-xs bg-white" />
                     </div>
 
                     <div class="bg-purple-50/80 rounded-2xl p-3 space-y-1.5">
@@ -1079,7 +1137,7 @@
 
                     <div>
                       <label class="block text-[11px] font-semibold text-slate-500 mb-1">ວິທີຊຳລະເງິນ</label>
-                      <select onchange="uiState.clientPortalPayType=this.value; render();" class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs bg-white">
+                      <select onchange="uiState.clientPortalPayType=this.value; render();" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 text-xs bg-white">
                         <option value="paid_transfer" ${uiState.clientPortalPayType === 'paid_transfer' ? 'selected' : ''}>ໂອນຈອງເງິນທັນທີ (BCEL One)</option>
                         <option value="pay_at_clinic" ${uiState.clientPortalPayType === 'pay_at_clinic' ? 'selected' : ''}>ຈອງຄິວໄວ້ກ່ອນ (ຈ່າຍໜ້າຮ້ານ)</option>
                       </select>
@@ -1096,7 +1154,7 @@
                       </div>
                     ` : ''}
 
-                    <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">
+                    <button type="submit" class="w-full py-3.5 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">
                       ຢືນຢັນການຈອງຄິວ
                     </button>
                   </form>
@@ -1347,7 +1405,6 @@
             </div>
           </div>
 
-          <!-- ແຖບສະຫຼຸບຍອດແຍກແຕ່ລະສາຂາທັນທີ (ເວລາເລືອກທຸກສາຂາ ຫຼື ມີຫຼາຍສາຂາ) -->
           ${allowed.length > 1 ? `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
               ${allowed.map(br => {
@@ -1967,7 +2024,6 @@
             </div>
           </div>
 
-          <!-- ແຖບກົດສະຫຼັບສາຂາໄວ (ທຸກສາຂາ 1, 2, 3, 4, 5...) -->
           ${allowed.length > 1 ? `
             <div class="lavender-card rounded-2xl p-2.5 flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold text-slate-600 px-2">ເລືອກສາຂາທີ່ກຳລັງຄີບິນ:</span>
@@ -2166,7 +2222,6 @@
           u.allowedBranches = db.branches.map(b => b.id);
         }
       });
-      // ສະຫຼັບໄປສາຂາທີ່ຫາກໍເພີ່ມໃໝ່ທັນທີ ເພື່ອໃຫ້ຄີຂໍ້ມູນເຂົ້າສາຂາໃໝ່ໄດ້ເລີຍ
       uiState.counterBranchId = newId;
       uiState.commissionBranchId = newId;
       if (uiState.selectedBranch !== 'all') {
@@ -3832,125 +3887,125 @@
         if (uiState.summaryMode === 'monthly') return (d || '').startsWith(uiState.summaryMonth);
         return (d || '').startsWith(uiState.summaryYear);
       };
-      const matchBranch = brId => uiState.selectedBranch === 'all' || brId === uiState.selectedBranch;
+      const matchBranch = brId => {
+        if (!canAccessBranch(brId)) return false;
+        if (isAdmin() && uiState.selectedBranch === 'all') return true;
+        return brId === uiState.selectedBranch;
+      };
 
       const bills = db.bills.filter(b => matchPeriod(b.date) && matchBranch(b.branchId));
       const exps = db.expenses.filter(e => matchPeriod(e.date) && matchBranch(e.branchId));
-      const commEntries = db.commissionEntries.filter(c => matchPeriod(c.date) && matchBranch(c.branchId));
+      const comms = db.commissionEntries.filter(c => matchPeriod(c.date) && matchBranch(c.branchId));
 
       const split = computeDynamicRevenueBreakdown(bills);
-      const rev = bills.reduce((s, b) => s + Number(b.total || 0), 0);
-      const cash = bills.reduce((s, b) => s + Number(b.cashAmount || 0), 0);
-      const trans = bills.reduce((s, b) => s + Number(b.transferAmount || 0), 0);
-      const exp = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const profit = rev - exp;
+      const totalRev = bills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const totalExp = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalComm = comms.reduce((s, c) => s + Number(c.commission || 0), 0);
+      const netProfit = totalRev - totalExp;
 
-      const defaultExpDate = uiState.summaryMode === 'daily' ? uiState.summaryDate : todayISO();
-      const summaryFilterOptions = [
+      const periodTitle = uiState.summaryMode === 'daily'
+        ? `ວັນທີ ${formatDisplayDate(uiState.summaryDate)}`
+        : (uiState.summaryMode === 'monthly' ? `ປະຈຳເດືອນ ${uiState.summaryMonth}` : `ປະຈຳປີ ${uiState.summaryYear}`);
+
+      const defaultRetroDate = uiState.summaryMode === 'daily' ? uiState.summaryDate : todayISO();
+
+      const filterOptions = [
         { id: 'all', label: 'ທັງໝົດ' },
         ...split.categories.map(cat => ({ id: `cat:${cat}`, label: cat })),
         { id: 'booking', label: 'ໂອນຈອງ' },
         { id: 'course', label: 'ຄັອສ' }
       ];
-      if (!summaryFilterOptions.some(f => f.id === uiState.summaryBillFilter)) {
+      if (!filterOptions.some(f => f.id === uiState.summaryBillFilter)) {
         uiState.summaryBillFilter = 'all';
       }
 
-      const sq = uiState.summaryBillSearch.trim().toLowerCase();
+      const bq = uiState.summaryBillSearch.trim().toLowerCase();
       const filteredSummaryBills = bills.filter(b => {
         if (!billMatchesCategoryFilter(b, uiState.summaryBillFilter)) return false;
-        if (!sq) return true;
+        if (!bq) return true;
         const itemText = (b.items || []).map(i => i.name).join(' ').toLowerCase();
-        return (b.clientName || '').toLowerCase().includes(sq)
-          || (b.clientPhone || '').toLowerCase().includes(sq)
-          || (b.invoiceNo || '').toLowerCase().includes(sq)
-          || itemText.includes(sq);
+        return (b.clientName || '').toLowerCase().includes(bq)
+          || (b.clientPhone || '').toLowerCase().includes(bq)
+          || (b.invoiceNo || '').toLowerCase().includes(bq)
+          || itemText.includes(bq);
       });
-
-      const periodLabel = uiState.summaryMode === 'daily'
-        ? `ວັນທີ ${formatDisplayDate(uiState.summaryDate)}`
-        : (uiState.summaryMode === 'monthly' ? `ເດືອນ ${uiState.summaryMonth}` : `ປີ ${uiState.summaryYear}`);
 
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-xl font-bold text-purple-950">${escapeHtml(getMenuLabel('summary'))}</h1>
-              <p class="text-xs text-slate-500">ເບິ່ງຍ້ອນຫຼັງໄດ້ທຸກວັນ, ທຸກເດືອນ ແລະ ທຸກປີ • ແຍກຕາມສາຂາ ແລະ ໝວດໝູ່ອັດຕະໂນມັດ</p>
+              <h1 class="text-xl font-bold text-purple-950">ສະຫຼຸບຍອດລາຍຮັບ - ລາຍຈ່າຍ (${periodTitle})</h1>
+              <p class="text-xs text-slate-500">ກຳລັງເບິ່ງ: <b class="text-purple-700">${uiState.selectedBranch === 'all' ? `ທຸກສາຂາ (${db.branches.length} ສາຂາ)` : escapeHtml(getBranchName(uiState.selectedBranch))}</b> • ສາມາດເພີ່ມ, ແກ້ໄຂ ຫຼື ລຶບບິນ ແລະ ລາຍຈ່າຍຍ້ອນຫຼັງໄດ້</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               ${renderBranchSelector(uiState.selectedBranch, "setGlobalSelectedBranch(this.value, true);")}
-              <div class="bg-white border border-purple-200 rounded-xl p-1 flex text-xs font-semibold">
-                <button onclick="uiState.summaryMode='daily'; render();" class="px-3 py-1.5 rounded-lg ${uiState.summaryMode === 'daily' ? 'bg-purple-600 text-white' : 'text-slate-600'}">ລາຍວັນ</button>
-                <button onclick="uiState.summaryMode='monthly'; render();" class="px-3 py-1.5 rounded-lg ${uiState.summaryMode === 'monthly' ? 'bg-purple-600 text-white' : 'text-slate-600'}">ລາຍເດືອນ</button>
-                <button onclick="uiState.summaryMode='yearly'; render();" class="px-3 py-1.5 rounded-lg ${uiState.summaryMode === 'yearly' ? 'bg-purple-600 text-white' : 'text-slate-600'}">ລາຍປີ</button>
+              <div class="flex bg-white border border-purple-200 rounded-xl p-1 text-xs">
+                ${[
+                  { id: 'daily', label: 'ລາຍວັນ' },
+                  { id: 'monthly', label: 'ລາຍເດືອນ' },
+                  { id: 'yearly', label: 'ລາຍປີ' }
+                ].map(m => `
+                  <button onclick="uiState.summaryMode='${m.id}'; render();" class="px-3 py-1 rounded-lg font-semibold ${uiState.summaryMode === m.id ? 'bg-purple-600 text-white' : 'text-slate-600'}">${m.label}</button>
+                `).join('')}
               </div>
               ${uiState.summaryMode === 'daily' ? `<input type="date" value="${uiState.summaryDate}" onchange="uiState.summaryDate=this.value; render();" class="px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-semibold" />` : ''}
               ${uiState.summaryMode === 'monthly' ? `<input type="month" value="${uiState.summaryMonth}" onchange="uiState.summaryMonth=this.value; render();" class="px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-semibold" />` : ''}
-              ${uiState.summaryMode === 'yearly' ? `<input type="number" min="2020" max="2099" value="${uiState.summaryYear}" onchange="uiState.summaryYear=this.value; render();" class="w-24 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-semibold" />` : ''}
-              <button onclick="openAddRetroBillModal()" class="px-3.5 py-2 rounded-xl lavender-gradient text-white text-xs font-bold shadow-sm">+ ເພີ່ມບິນລາຍຮັບຍ້ອນຫຼັງ</button>
+              ${uiState.summaryMode === 'yearly' ? `<input type="number" min="2020" max="2035" value="${uiState.summaryYear}" onchange="uiState.summaryYear=this.value; render();" class="w-24 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-semibold" />` : ''}
+              <button onclick="openAddRetroBillModal()" class="px-3.5 py-2 rounded-xl lavender-gradient text-white text-xs font-bold shadow-sm">+ ເພີ່ມບິນຍ້ອນຫຼັງ</button>
+              <button onclick="openExpenseModal(null, null, '${defaultRetroDate}')" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">+ ຄີລາຍຈ່າຍ</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-            ${split.categories.map((cat, idx) => {
-              const pal = getCategoryPalette(idx);
-              const catTotal = split.categoryTotals[cat] || 0;
-              const catCount = split.categoryBillCounts[cat] || 0;
-              return `
-                <div class="lavender-card rounded-3xl p-4 ${pal.border}">
-                  <div class="text-xs font-semibold ${pal.title} truncate">ຍອດ${escapeHtml(cat)} (${catCount} ບິນ)</div>
-                  <div class="text-lg font-bold ${pal.amount} mt-1">${formatLAK(catTotal)}</div>
-                </div>
-              `;
-            }).join('')}
-
-            <div class="lavender-card rounded-3xl p-4 border-emerald-200">
-              <div class="text-xs font-semibold text-emerald-700">ຍອດໂອນຈອງ (${split.bookingBills.length} ບິນ)</div>
-              <div class="text-lg font-bold text-emerald-600 mt-1">${formatLAK(split.bookingRev)}</div>
-            </div>
-
-            <div class="lavender-card rounded-3xl p-4 border-amber-200">
-              <div class="text-xs font-semibold text-amber-700">ຍອດຊື້ຄັອສ (${split.courseBills.length} ບິນ)</div>
-              <div class="text-lg font-bold text-amber-600 mt-1">${formatLAK(split.courseRev)}</div>
-            </div>
-
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="lavender-card rounded-3xl p-4">
-              <div class="text-xs text-slate-500">ລາຍຮັບລວມ (${bills.length} ບິນ)</div>
-              <div class="text-lg font-bold text-purple-950 mt-1">${formatLAK(rev)}</div>
-              <div class="text-[11px] text-slate-400 mt-1">ສົດ: ${formatLAK(cash)} • ໂອນ: ${formatLAK(trans)}</div>
+              <div class="text-xs text-slate-500">ຍອດລາຍຮັບລວມ (${bills.length} ບິນ)</div>
+              <div class="text-lg font-bold text-purple-700 mt-1">${formatLAK(totalRev)}</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                ${split.categories.map(cat => `${escapeHtml(cat)}: ${formatLAK(split.categoryTotals[cat] || 0)}`).join(' • ')}
+                • ຈອງ: ${formatLAK(split.bookingRev)} • ຄັອສ: ${formatLAK(split.courseRev)}
+              </div>
             </div>
-
             <div class="lavender-card rounded-3xl p-4">
-              <div class="text-xs text-slate-500">ກຳໄລສຸດທິ</div>
-              <div class="text-lg font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatLAK(profit)}</div>
-              <div class="text-[11px] text-slate-400 mt-1">ລາຍຈ່າຍ: -${formatLAK(exp)}</div>
+              <div class="text-xs text-slate-500">ລາຍຈ່າຍລວມ (${exps.length} ລາຍການ)</div>
+              <div class="text-lg font-bold text-rose-600 mt-1">-${formatLAK(totalExp)}</div>
+              <div class="text-[11px] text-slate-400 mt-1">ແຍກຕາມສາຂາ</div>
+            </div>
+            <div class="lavender-card rounded-3xl p-4">
+              <div class="text-xs text-slate-500">ກຳໄລສຸດທິ (ລາຍຮັບ - ລາຍຈ່າຍ)</div>
+              <div class="text-lg font-bold ${netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatLAK(netProfit)}</div>
+              <div class="text-[11px] text-slate-400 mt-1">${periodTitle}</div>
+            </div>
+            <div class="lavender-card rounded-3xl p-4">
+              <div class="text-xs text-slate-500">ເປີເຊັນພະນັກງານລວມ</div>
+              <div class="text-lg font-bold text-amber-600 mt-1">${formatLAK(totalComm)}</div>
+              <div class="text-[11px] text-slate-400 mt-1">${comms.length} ລາຍການ</div>
             </div>
           </div>
 
-          <div class="lavender-card rounded-3xl p-5">
-            <h2 class="font-bold text-sm text-purple-950 mb-3">ກຣາຟປຽບທຽບລາຍຮັບ - ລາຍຈ່າຍ ແຍກສາຂາ (${db.branches.length} ສາຂາ)</h2>
-            <div class="h-64">
-              <canvas id="summary-chart"></canvas>
-            </div>
+          <div class="lavender-card rounded-3xl p-5 space-y-3">
+            <h2 class="font-bold text-sm text-purple-950">ກຣາຟປຽບທຽບລາຍຮັບ vs ລາຍຈ່າຍ</h2>
+            <div class="h-64"><canvas id="summaryChart"></canvas></div>
           </div>
 
           <div class="lavender-card rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="font-bold text-sm text-purple-950">ລາຍການບິນລາຍຮັບທັງໝົດ (${periodLabel}) — ${filteredSummaryBills.length} ບິນ</h2>
-                <p class="text-[11px] text-slate-500">ສາມາດກົດ "ແກ້ໄຂ" ຫຼື "ລຶບ" ບິນຍ້ອນຫຼັງໄດ້ທຸກລາຍການ</p>
+                <h2 class="font-bold text-sm text-purple-950">ລາຍການບິນລາຍຮັບທັງໝົດ (${filteredSummaryBills.length} / ${bills.length} ບິນ • ${periodTitle})</h2>
+                <p class="text-[11px] text-slate-500">ກົດ "ແກ້ໄຂ" ເພື່ອປ່ຽນວັນທີ, ສາຂາ, ລາຍການ ຫຼື ຍອດເງິນ • ກົດ "ລຶບ" ເພື່ອລຶບບິນ</p>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${summaryFilterOptions.map(f => `
+              <button onclick="openAddRetroBillModal()" class="px-3.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold">+ ເພີ່ມບິນຍ້ອນຫຼັງ</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input value="${escapeHtml(uiState.summaryBillSearch)}" oninput="uiState.summaryBillSearch=this.value; render();" placeholder="ຄົ້ນຫາຊື່ລູກຄ້າ, ເບີໂທ, ລາຍການ ຫຼື ເລກບິນ..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
+              <div class="flex flex-wrap gap-1.5">
+                ${filterOptions.map(f => `
                   <button onclick="uiState.summaryBillFilter='${escapeHtml(f.id)}'; render();" class="px-3 py-1 rounded-full text-xs font-semibold ${uiState.summaryBillFilter === f.id ? 'bg-purple-600 text-white' : 'bg-purple-50 text-purple-700'}">
                     ${escapeHtml(f.label)}
                   </button>
                 `).join('')}
               </div>
             </div>
-
-            <input value="${escapeHtml(uiState.summaryBillSearch)}" oninput="uiState.summaryBillSearch=this.value; render();" placeholder="ຄົ້ນຫາຊື່ລູກຄ້າ, ເບີໂທ, ລາຍການບໍລິການ ຫຼື ເລກບິນ..." class="w-full px-4 py-2.5 rounded-2xl border border-purple-200 text-xs focus:outline-none focus:border-purple-500" />
 
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
@@ -3959,7 +4014,7 @@
                     <th class="py-2.5 px-3">ວັນທີ / ເລກບິນ</th>
                     <th class="py-2.5 px-3">ປະເພດ / ໝວດ</th>
                     <th class="py-2.5 px-3">ລູກຄ້າ</th>
-                    <th class="py-2.5 px-3">ລາຍການ</th>
+                    <th class="py-2.5 px-3">ລາຍການທີ່ເຮັດ</th>
                     <th class="py-2.5 px-3">ສາຂາ</th>
                     <th class="py-2.5 px-3">ຊຳລະ</th>
                     <th class="py-2.5 px-3 text-right">ຍອດເງິນ</th>
@@ -3968,7 +4023,7 @@
                 </thead>
                 <tbody class="divide-y divide-purple-50">
                   ${filteredSummaryBills.length === 0 ? `
-                    <tr><td colspan="8" class="py-8 text-center text-slate-400">ບໍ່ພົບບິນລາຍຮັບໃນຊ່ວງເວລານີ້</td></tr>
+                    <tr><td colspan="8" class="py-6 text-center text-slate-400">ບໍ່ພົບບິນລາຍຮັບໃນຊ່ວງເວລານີ້</td></tr>
                   ` : filteredSummaryBills.map(b => {
                     const cats = Array.from(new Set((b.items || []).map(i => resolveItemCategory(i))));
                     const typeBadge = b.sourceType === 'booking'
@@ -3978,22 +4033,24 @@
                         : cats.map(c => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold mr-1 ${getCategoryBadgeClass(c)}">${escapeHtml(c)}</span>`).join('');
                     return `
                       <tr class="hover:bg-purple-50/40">
-                        <td class="py-3 px-3">
-                          <div class="font-bold text-slate-800">${formatDisplayDate(b.date)} <span class="text-slate-400 font-normal">${escapeHtml(b.time || '')}</span></div>
-                          <div class="text-[11px] text-purple-700 font-semibold">${escapeHtml(b.invoiceNo || '-')}</div>
+                        <td class="py-2.5 px-3">
+                          <div class="font-bold text-slate-800">${formatDisplayDate(b.date)}</div>
+                          <div class="text-[11px] text-slate-400">${escapeHtml(b.invoiceNo || '-')} • ${escapeHtml(b.time || '')}</div>
                         </td>
-                        <td class="py-3 px-3">${typeBadge}</td>
-                        <td class="py-3 px-3">
+                        <td class="py-2.5 px-3">${typeBadge}</td>
+                        <td class="py-2.5 px-3">
                           <div class="font-bold text-slate-800">${escapeHtml(b.clientName)}</div>
                           <div class="text-[11px] text-slate-400">${escapeHtml(b.clientPhone || '')}</div>
                         </td>
-                        <td class="py-3 px-3 text-purple-700 font-medium">
+                        <td class="py-2.5 px-3 text-purple-700 font-medium">
                           ${(b.items || []).map(i => `${escapeHtml(i.name)} <span class="text-[10px] text-slate-400">[${escapeHtml(resolveItemCategory(i))}]</span>${i.isFree ? ' (ແຖມ)' : ''}`).join(' + ')}
                         </td>
-                        <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-lg bg-purple-50 text-purple-800 font-semibold">${escapeHtml(getBranchName(b.branchId))}</span></td>
-                        <td class="py-3 px-3 text-slate-600">${escapeHtml(b.payMethod)}</td>
-                        <td class="py-3 px-3 text-right font-bold text-slate-800">${formatLAK(b.total)}</td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                        <td class="py-2.5 px-3">
+                          <span class="px-2 py-0.5 rounded-lg bg-purple-50 text-purple-800 font-semibold">${escapeHtml(getBranchName(b.branchId))}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">${escapeHtml(b.payMethod)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-purple-800">${formatLAK(b.total)}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
                           <button onclick="openEditBillModal('${b.id}')" class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-semibold hover:bg-purple-100">ແກ້ໄຂ</button>
                           <button onclick="confirmDeleteBill('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-semibold hover:bg-rose-100">ລຶບ</button>
                         </td>
@@ -4007,125 +4064,153 @@
 
           <div class="lavender-card rounded-3xl p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-bold text-sm text-purple-950">ສະຫຼຸບເປີເຊັນພະນັກງານ (${periodLabel})</h2>
-              <button onclick="openAddRetroCommissionModal()" class="px-3.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold hover:bg-purple-100">+ ເພີ່ມເປີເຊັນຍ້ອນຫຼັງ</button>
+              <h2 class="font-bold text-sm text-purple-950">ສະຫຼຸບເປີເຊັນພະນັກງານ (${periodTitle})</h2>
+              <button onclick="openAddRetroCommissionModal()" class="px-3.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold">+ ເພີ່ມເປີເຊັນຍ້ອນຫຼັງ</button>
             </div>
-            ${renderCommissionSummaryTable(commEntries, true)}
+            ${renderCommissionSummaryTable(comms, true)}
           </div>
 
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-bold text-sm text-purple-950">ລາຍຈ່າຍແຍກສາຂາ (${periodLabel})</h2>
-              <button onclick="openExpenseModal(null, '${getActiveWorkingBranchId()}', '${defaultExpDate}')" class="px-3.5 py-1.5 rounded-xl lavender-gradient text-white text-xs font-bold">+ ຄີລາຍຈ່າຍ (${periodLabel})</button>
-            </div>
-            ${renderBranchExpenseCards(b => matchPeriod(b.date), e => matchPeriod(e.date), defaultExpDate)}
+          <div class="space-y-2">
+            <h2 class="font-bold text-sm text-purple-950">ລາຍຮັບ - ລາຍຈ່າຍ ແຍກຕາມແຕ່ລະສາຂາ (${periodTitle})</h2>
+            ${renderBranchExpenseCards(b => matchPeriod(b.date), e => matchPeriod(e.date), defaultRetroDate)}
           </div>
         </div>
       `;
     }
 
-    function renderSummaryChart() {
-      const canvas = document.getElementById('summary-chart');
+    function mountSummaryChart() {
+      const canvas = document.getElementById('summaryChart');
       if (!canvas || typeof Chart === 'undefined') return;
       if (summaryChartInstance) {
         summaryChartInstance.destroy();
         summaryChartInstance = null;
       }
-      const matchPeriod = d => {
-        if (uiState.summaryMode === 'daily') return d === uiState.summaryDate;
-        if (uiState.summaryMode === 'monthly') return (d || '').startsWith(uiState.summaryMonth);
-        return (d || '').startsWith(uiState.summaryYear);
+
+      const matchBranch = brId => {
+        if (!canAccessBranch(brId)) return false;
+        if (isAdmin() && uiState.selectedBranch === 'all') return true;
+        return brId === uiState.selectedBranch;
       };
-      const labels = db.branches.map(b => b.name);
-      const revData = db.branches.map(br => db.bills.filter(b => b.branchId === br.id && matchPeriod(b.date)).reduce((s, b) => s + Number(b.total || 0), 0));
-      const expData = db.branches.map(br => db.expenses.filter(e => e.branchId === br.id && matchPeriod(e.date)).reduce((s, e) => s + Number(e.amount || 0), 0));
-      const b = getBranding();
+
+      let labels = [];
+      let revSeries = [];
+      let expSeries = [];
+
+      if (uiState.summaryMode === 'daily') {
+        const base = new Date(uiState.summaryDate + 'T00:00:00');
+        for (let i = -6; i <= 0; i++) {
+          const d = new Date(base);
+          d.setDate(base.getDate() + i);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          labels.push(formatDisplayDate(iso));
+          revSeries.push(db.bills.filter(b => b.date === iso && matchBranch(b.branchId)).reduce((s, b) => s + Number(b.total || 0), 0));
+          expSeries.push(db.expenses.filter(e => e.date === iso && matchBranch(e.branchId)).reduce((s, e) => s + Number(e.amount || 0), 0));
+        }
+      } else if (uiState.summaryMode === 'monthly') {
+        const ym = uiState.summaryMonth;
+        const [y, m] = ym.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${ym}-${String(day).padStart(2, '0')}`;
+          labels.push(`${day}`);
+          revSeries.push(db.bills.filter(b => b.date === iso && matchBranch(b.branchId)).reduce((s, b) => s + Number(b.total || 0), 0));
+          expSeries.push(db.expenses.filter(e => e.date === iso && matchBranch(e.branchId)).reduce((s, e) => s + Number(e.amount || 0), 0));
+        }
+      } else {
+        const yr = uiState.summaryYear;
+        for (let m = 1; m <= 12; m++) {
+          const prefix = `${yr}-${String(m).padStart(2, '0')}`;
+          labels.push(`ເດືອນ ${m}`);
+          revSeries.push(db.bills.filter(b => (b.date || '').startsWith(prefix) && matchBranch(b.branchId)).reduce((s, b) => s + Number(b.total || 0), 0));
+          expSeries.push(db.expenses.filter(e => (e.date || '').startsWith(prefix) && matchBranch(e.branchId)).reduce((s, e) => s + Number(e.amount || 0), 0));
+        }
+      }
 
       summaryChartInstance = new Chart(canvas, {
         type: 'bar',
         data: {
           labels,
           datasets: [
-            { label: 'ລາຍຮັບ (₭)', data: revData, backgroundColor: b.primaryColor || '#7c3aed', borderRadius: 8 },
-            { label: 'ລາຍຈ່າຍ (₭)', data: expData, backgroundColor: '#f43f5e', borderRadius: 8 }
+            { label: 'ລາຍຮັບ (₭)', data: revSeries, backgroundColor: '#7c3aed', borderRadius: 8 },
+            { label: 'ລາຍຈ່າຍ (₭)', data: expSeries, backgroundColor: '#f43f5e', borderRadius: 8 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
+          plugins: { legend: { position: 'top' } },
+          scales: { y: { beginAtZero: true } }
         }
       });
     }
 
     // =========================================================================
-    // 16. ADMIN: BRANCHES, SERVICES & QR
+    // 16. ADMIN: BRANCHES, SERVICES & QR CODES
     // =========================================================================
     function renderAdminBooking() {
       const cats = getAllServiceCategories();
       return `
-        <div class="space-y-5">
-          <div>
-            <h1 class="text-xl font-bold text-purple-950">${escapeHtml(getMenuLabel('admin-booking'))}</h1>
-            <p class="text-xs text-slate-500">ເພີ່ມ / ແກ້ໄຂຊື່ສາຂາ 1, 2, 3, 4, 5..., ອັບໂຫຼດ QR Code ຮັບເງິນ ແລະ ຈັດການລາຍການບໍລິການ</p>
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold text-purple-950">${escapeHtml(getMenuLabel('admin-booking'))}</h1>
+              <p class="text-xs text-slate-500">ເພີ່ມ / ແກ້ໄຂຊື່ສາຂາ, ໝວດໝູ່ບໍລິການ, ລາຄາ, ຮູບພາບ ແລະ QR ຮັບເງິນໂອນແຍກຕາມສາຂາ</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openCategoryManagerModal()" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">
+                ⚙️ ຈັດການໝວດໝູ່ (${cats.length})
+              </button>
+              <button onclick="openBranchModal()" class="px-4 py-2 rounded-xl border border-purple-200 bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">+ ເພີ່ມສາຂາໃໝ່</button>
+              <button onclick="openServiceModal()" class="px-4 py-2 rounded-xl lavender-gradient text-white text-xs font-bold shadow-sm">+ ເພີ່ມບໍລິການໃໝ່</button>
+            </div>
           </div>
 
-          <div class="lavender-card rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <h2 class="font-bold text-sm text-purple-950">ຈັດການສາຂາ & QR Code (${db.branches.length} ສາຂາ)</h2>
-              <button onclick="openBranchModal()" class="px-3.5 py-2 rounded-xl lavender-gradient text-white text-xs font-bold">+ ເພີ່ມສາຂາໃໝ່ (ສາຂາ ${db.branches.length + 1})</button>
-            </div>
+          <div class="space-y-3">
+            <h2 class="font-bold text-sm text-purple-950">ສາຂາທັງໝົດ (${db.branches.length} ສາຂາ) & QR ຮັບເງິນໂອນ</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              ${db.branches.map(br => `
-                <div class="border border-purple-100 rounded-2xl p-4 space-y-2.5 bg-white">
-                  <div class="flex justify-between items-start gap-2">
-                    <div class="min-w-0">
-                      <div class="font-bold text-sm text-purple-950 truncate">${escapeHtml(br.name)}</div>
-                      <div class="text-xs text-slate-500 truncate">${escapeHtml(br.address || 'ບໍ່ໄດ້ລະບຸທີ່ຢູ່')}</div>
+              ${db.branches.map(b => `
+                <div class="lavender-card rounded-3xl p-5 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-purple-950">${escapeHtml(b.name)}</div>
+                      <div class="text-xs text-slate-500">${escapeHtml(b.address || 'ບໍ່ໄດ້ລະບຸທີ່ຢູ່')}</div>
+                      <div class="text-xs text-slate-400">${escapeHtml(b.phone || '')}</div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <button onclick="openBranchModal('${br.id}')" class="text-xs text-purple-700 font-bold">ແກ້ໄຂ</button>
-                      ${db.branches.length > 1 ? `<button onclick="deleteBranch('${br.id}')" class="text-xs text-rose-600 font-bold">ລຶບ</button>` : ''}
-                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">ເປີດໃຫ້ບໍລິການ</span>
                   </div>
-                  <div class="border border-dashed border-purple-200 rounded-xl p-3 text-center bg-purple-50/40">
-                    ${br.qrImage ? `<img src="${br.qrImage}" class="w-28 h-28 mx-auto object-contain rounded-lg" />` : `<div class="py-6 text-[11px] text-slate-400">ຍັງບໍ່ມີຮູບ QR Code</div>`}
-                    <label class="mt-2 inline-block px-3 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-semibold cursor-pointer">
-                      ອັບໂຫຼດ QR Code
-                      <input type="file" accept="image/*" class="hidden" onchange="uploadBranchQr(event, '${br.id}')" />
+                  <div class="bg-purple-50/70 rounded-2xl p-3 text-center space-y-2">
+                    ${b.qrImage ? `<img src="${b.qrImage}" class="w-32 h-32 mx-auto object-contain rounded-xl bg-white p-1 border" />` : `<div class="text-xs text-slate-400 py-6">ຍັງບໍ່ໄດ້ອັບໂຫຼດ QR Code ສາຂານີ້</div>`}
+                    <label class="inline-block px-3 py-1.5 rounded-xl bg-white border border-purple-200 text-xs font-semibold text-purple-700 cursor-pointer hover:bg-purple-50">
+                      ອັບໂຫຼດ / ປ່ຽນຮູບ QR
+                      <input type="file" accept="image/*" class="hidden" onchange="uploadBranchQr(event, '${b.id}')" />
                     </label>
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="openBranchModal('${b.id}')" class="flex-1 py-2 rounded-xl border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-50">ແກ້ໄຂສາຂາ</button>
+                    ${db.branches.length > 1 ? `<button onclick="deleteBranch('${b.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">ລຶບ</button>` : ''}
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
 
-          <div class="lavender-card rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <div>
-                <h2 class="font-bold text-sm text-purple-950">ຈັດການລາຍການບໍລິການ & ໝວດໝູ່</h2>
-                <div class="flex flex-wrap gap-1 mt-1">
-                  ${cats.map(c => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getCategoryBadgeClass(c)}">${escapeHtml(c)}</span>`).join('')}
-                </div>
-              </div>
-              <div class="flex gap-2">
-                <button onclick="openCategoryManagerModal()" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">⚙️ ຈັດການໝວດໝູ່</button>
-                <button onclick="openServiceModal()" class="px-3.5 py-2 rounded-xl lavender-gradient text-white text-xs font-bold">+ ເພີ່ມບໍລິການ</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="space-y-3">
+            <h2 class="font-bold text-sm text-purple-950">ລາຍການບໍລິການທັງໝົດ (${db.services.length} ລາຍການ)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${db.services.map(s => `
-                <div class="border border-purple-100 rounded-2xl p-3.5 flex items-center gap-3 bg-white">
-                  <div class="w-16 h-16 rounded-xl bg-purple-100 overflow-hidden shrink-0 flex items-center justify-center">
-                    ${s.image ? `<img src="${s.image}" class="w-full h-full object-cover" />` : `<span class="text-[10px] text-purple-500 font-bold text-center px-1">${escapeHtml(s.category)}</span>`}
+                <div class="lavender-card rounded-2xl overflow-hidden flex flex-col">
+                  <div class="h-32 bg-purple-100/70 flex items-center justify-center overflow-hidden relative">
+                    <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${getCategoryBadgeClass(s.category)}">${escapeHtml(s.category)}</span>
+                    ${s.image ? `<img src="${s.image}" class="w-full h-full object-cover" />` : `<span class="text-xs font-bold text-purple-700 px-3 text-center">${escapeHtml(s.name)}</span>`}
                   </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getCategoryBadgeClass(s.category)}">${escapeHtml(s.category)}</span>
-                    <div class="font-bold text-xs text-slate-800 truncate mt-1">${escapeHtml(s.name)}</div>
-                    <div class="text-xs font-bold text-purple-700">${formatLAK(s.price)}</div>
-                    <div class="flex gap-2 mt-1">
-                      <button onclick="openServiceModal('${s.id}')" class="text-[11px] font-semibold text-purple-700">ແກ້ໄຂ</button>
-                      <button onclick="deleteService('${s.id}')" class="text-[11px] font-semibold text-rose-600">ລຶບ</button>
+                  <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="font-bold text-xs text-slate-800">${escapeHtml(s.name)}</div>
+                      <div class="text-xs font-bold text-purple-700 mt-1">${formatLAK(s.price)} • ${s.duration} ນາທີ</div>
+                    </div>
+                    <div class="flex gap-2">
+                      <button onclick="openServiceModal('${s.id}')" class="flex-1 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold hover:bg-purple-100">ແກ້ໄຂ / ປ່ຽນຮູບ</button>
+                      <button onclick="deleteService('${s.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">ລຶບ</button>
                     </div>
                   </div>
                 </div>
@@ -4136,86 +4221,66 @@
       `;
     }
 
-    async function uploadBranchQr(e, branchId) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const b = db.branches.find(x => x.id === branchId);
-      if (!b) return;
-      b.qrImage = await compressImageFile(file, 500, 0.85);
-      saveDB(db);
-      render();
-      showToast('ອັບໂຫຼດ QR Code ສຳເລັດ');
-    }
-
     function openBranchModal(branchId = null) {
       const b = branchId ? db.branches.find(x => x.id === branchId) : null;
-      const nextNum = db.branches.length + 1;
       openModal(`
         <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-base text-purple-950">${b ? 'ແກ້ໄຂຂໍ້ມູນສາຂາ' : `ເພີ່ມສາຂາໃໝ່ (ສາຂາ ${nextNum})`}</h3>
+          <h3 class="font-bold text-base text-purple-950">${b ? 'ແກ້ໄຂຂໍ້ມູນສາຂາ' : 'ເພີ່ມສາຂາໃໝ່'}</h3>
           <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
         </div>
         <form onsubmit="saveBranch(event, '${branchId || ''}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-semibold text-slate-600 mb-1">ຊື່ສາຂາ *</label>
-            <input id="br-name" required value="${escapeHtml(b ? b.name : '')}" placeholder="ເຊັ່ນ: ສາຂາ ${nextNum}: ດົງໂດກ" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 font-bold" />
+            <input id="br-name" required value="${escapeHtml(b ? b.name : '')}" placeholder="ຕົວຢ່າງ: ສາຂາ 4: ດົງໂດກ" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 font-semibold" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">ທີ່ຢູ່</label>
-            <input id="br-addr" value="${escapeHtml(b ? b.address : '')}" placeholder="ບ້ານ, ເມືອງ..." class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            <label class="block font-semibold text-slate-600 mb-1">ທີ່ຢູ່ສາຂາ</label>
+            <input id="br-addr" value="${escapeHtml(b ? b.address : '')}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">ເບີໂທສາຂາ</label>
-            <input id="br-phone" value="${escapeHtml(b ? b.phone : '')}" placeholder="020..." class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            <input id="br-phone" value="${escapeHtml(b ? b.phone : '')}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
           </div>
-          <div class="flex gap-2">
-            <button type="submit" class="flex-1 py-3 rounded-2xl lavender-gradient text-white font-bold text-sm">ບັນທຶກ</button>
-            ${b && db.branches.length > 1 ? `<button type="button" onclick="deleteBranch('${b.id}')" class="px-4 py-3 rounded-2xl bg-rose-50 text-rose-600 font-bold">ລຶບສາຂາ</button>` : ''}
-          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">ບັນທຶກສາຂາ</button>
         </form>
       `);
     }
 
     function saveBranch(e, branchId) {
       e.preventDefault();
-      const data = {
-        name: document.getElementById('br-name').value.trim(),
-        address: document.getElementById('br-addr').value.trim(),
-        phone: document.getElementById('br-phone').value.trim()
-      };
+      const name = document.getElementById('br-name').value.trim();
+      const address = document.getElementById('br-addr').value.trim();
+      const phone = document.getElementById('br-phone').value.trim();
       if (branchId) {
         const b = db.branches.find(x => x.id === branchId);
-        if (b) Object.assign(b, data);
+        if (b) Object.assign(b, { name, address, phone });
+        showToast('ແກ້ໄຂຂໍ້ມູນສາຂາສຳເລັດ');
       } else {
         const newId = genId('b');
-        db.branches.push({ id: newId, ...data, open: true, qrImage: '' });
+        db.branches.push({ id: newId, name, address, phone, open: true, qrImage: '' });
         db.users.forEach(u => {
-          if (u.role === 'admin') u.allowedBranches = db.branches.map(b => b.id);
+          if (u.role === 'admin') {
+            u.allowedBranches = db.branches.map(b => b.id);
+          }
         });
         uiState.counterBranchId = newId;
         uiState.commissionBranchId = newId;
         if (uiState.selectedBranch !== 'all') {
           setGlobalSelectedBranch(newId, false);
         }
+        showToast(`ເພີ່ມ "${name}" ສຳເລັດ!`);
       }
       saveDB(db);
       closeModal();
       render();
-      showToast('ບັນທຶກຂໍ້ມູນສາຂາສຳເລັດ');
     }
 
     function deleteBranch(branchId) {
       if (db.branches.length <= 1) {
-        showToast('ຕ້ອງມີຢ່າງໜ້ອຍ 1 ສາຂາໃນລະບົບ', 'error');
+        showToast('ຕ້ອງມີຢ່າງໜ້ອຍ 1 ສາຂາ', 'error');
         return;
       }
-      const target = db.branches.find(b => b.id === branchId);
       db.branches = db.branches.filter(b => b.id !== branchId);
-      db.users.forEach(u => {
-        if (Array.isArray(u.allowedBranches)) {
-          u.allowedBranches = u.allowedBranches.filter(id => id !== branchId);
-        }
-      });
       const fallbackId = db.branches[0].id;
       if (uiState.selectedBranch === branchId) uiState.selectedBranch = 'all';
       if (uiState.counterBranchId === branchId) uiState.counterBranchId = fallbackId;
@@ -4223,57 +4288,69 @@
       if (uiState.appointmentBranchFilter === branchId) uiState.appointmentBranchFilter = 'all';
       if (uiState.commissionBranchId === branchId) uiState.commissionBranchId = fallbackId;
       if (uiState.clientPortalBranchId === branchId) uiState.clientPortalBranchId = fallbackId;
-
       saveDB(db);
       closeModal();
       render();
-      showToast(`ລຶບ "${target ? target.name : 'ສາຂາ'}" ອອກແລ້ວ`, 'info');
+      showToast('ລຶບສາຂາແລ້ວ', 'info');
     }
 
-    let pendingServiceImage = '';
+    async function uploadBranchQr(e, branchId) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressImageFile(file, 500, 0.85);
+      const b = db.branches.find(x => x.id === branchId);
+      if (b) {
+        b.qrImage = dataUrl;
+        saveDB(db);
+        render();
+        showToast(`ອັບໂຫຼດ QR Code ສຳລັບ ${b.name} ສຳເລັດ`);
+      }
+    }
+
+    let tempServiceImage = '';
     function openServiceModal(serviceId = null) {
       const s = serviceId ? db.services.find(x => x.id === serviceId) : null;
-      pendingServiceImage = s ? (s.image || '') : '';
+      tempServiceImage = s ? (s.image || '') : '';
       const cats = getAllServiceCategories();
-      const defaultCat = s && s.category ? s.category : (cats[0] || 'ໜ້າຮ້ານ');
+      const currentCat = s ? s.category : (uiState.counterCategory !== 'all' && cats.includes(uiState.counterCategory) ? uiState.counterCategory : cats[0]);
+
       openModal(`
         <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-base text-purple-950">${s ? 'ແກ້ໄຂບໍລິການ & ຮູບພາບ' : 'ເພີ່ມບໍລິການໃໝ່'}</h3>
+          <h3 class="font-bold text-base text-purple-950">${s ? 'ແກ້ໄຂລາຍການບໍລິການ' : 'ເພີ່ມລາຍການບໍລິການໃໝ່'}</h3>
           <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
         </div>
         <form onsubmit="saveService(event, '${serviceId || ''}')" class="space-y-3 text-xs">
           <div>
             <label class="block font-semibold text-slate-600 mb-1">ຊື່ບໍລິການ *</label>
-            <input id="sv-name" required value="${escapeHtml(s ? s.name : '')}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            <input id="srv-name" required value="${escapeHtml(s ? s.name : '')}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">ໝວດໝູ່</label>
-              <input id="sv-cat" list="sv-cat-list" required value="${escapeHtml(defaultCat)}" placeholder="ເລືອກ ຫຼື ພິມຊື່ໝວດ..." class="w-full px-3 py-2.5 rounded-xl border border-purple-200 bg-white font-semibold" />
-              <datalist id="sv-cat-list">
-                ${cats.map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}
-              </datalist>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600">ໝວດໝູ່</label>
+                <button type="button" onclick="closeModal(); openCategoryManagerModal();" class="text-[10px] font-bold text-purple-700 hover:underline">+ ຈັດການໝວດ</button>
+              </div>
+              <select id="srv-cat" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 bg-white font-semibold">
+                ${cats.map(c => `<option value="${escapeHtml(c)}" ${currentCat === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">ລາຄາ (₭) *</label>
-              <input id="sv-price" type="number" required value="${s ? s.price : 350000}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+              <input id="srv-price" type="number" required min="0" value="${s ? s.price : 350000}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">ເວລາ (ນາທີ)</label>
-              <input id="sv-dur" type="number" required value="${s ? s.duration : 45}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+              <input id="srv-dur" type="number" min="5" value="${s ? s.duration : 45}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
             </div>
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">ຮູບພາບປະກອບບໍລິການ</label>
+            <label class="block font-semibold text-slate-600 mb-1">ຮູບພາບບໍລິການ</label>
             <input type="file" accept="image/*" onchange="handleServiceImageUpload(event)" class="w-full text-xs" />
-            <div id="sv-img-preview" class="mt-2">
-              ${pendingServiceImage ? `<img src="${pendingServiceImage}" class="w-32 h-24 object-cover rounded-xl border border-purple-200" />` : ''}
+            <div id="srv-img-preview" class="mt-2">
+              ${tempServiceImage ? `<img src="${tempServiceImage}" class="w-28 h-20 object-cover rounded-xl border" />` : ''}
             </div>
           </div>
-          <div class="flex gap-2">
-            <button type="submit" class="flex-1 py-3 rounded-2xl lavender-gradient text-white font-bold text-sm">ບັນທຶກບໍລິການ</button>
-            ${s ? `<button type="button" onclick="deleteService('${s.id}'); closeModal();" class="px-4 py-3 rounded-2xl bg-rose-50 text-rose-600 font-bold">ລຶບ</button>` : ''}
-          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">ບັນທຶກບໍລິການ</button>
         </form>
       `);
     }
@@ -4281,36 +4358,34 @@
     async function handleServiceImageUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      pendingServiceImage = await compressImageFile(file, 500, 0.8);
-      const prev = document.getElementById('sv-img-preview');
-      if (prev) prev.innerHTML = `<img src="${pendingServiceImage}" class="w-32 h-24 object-cover rounded-xl border border-purple-200" />`;
-      showToast('ອັບໂຫຼດຮູບບໍລິການສຳເລັດ');
+      tempServiceImage = await compressImageFile(file, 500, 0.8);
+      const box = document.getElementById('srv-img-preview');
+      if (box) box.innerHTML = `<img src="${tempServiceImage}" class="w-28 h-20 object-cover rounded-xl border" />`;
     }
 
     function saveService(e, serviceId) {
       e.preventDefault();
-      const catVal = (document.getElementById('sv-cat').value || '').trim() || 'ໜ້າຮ້ານ';
-      const currentCats = getAllServiceCategories();
-      if (!currentCats.includes(catVal)) {
-        db.serviceCategories = [...currentCats, catVal];
+      const catVal = document.getElementById('srv-cat').value;
+      if (catVal && !getAllServiceCategories().includes(catVal)) {
+        db.serviceCategories = [...getAllServiceCategories(), catVal];
       }
       const data = {
-        name: document.getElementById('sv-name').value.trim(),
+        name: document.getElementById('srv-name').value.trim(),
         category: catVal,
-        price: Number(document.getElementById('sv-price').value) || 0,
-        duration: Number(document.getElementById('sv-dur').value) || 30,
-        image: pendingServiceImage
+        price: Number(document.getElementById('srv-price').value) || 0,
+        duration: Number(document.getElementById('srv-dur').value) || 45,
+        image: tempServiceImage
       };
       if (serviceId) {
         const s = db.services.find(x => x.id === serviceId);
         if (s) Object.assign(s, data);
       } else {
-        db.services.push({ id: genId('s'), ...data });
+        db.services.unshift({ id: genId('s'), ...data });
       }
       saveDB(db);
       closeModal();
       render();
-      showToast('ບັນທຶກລາຍການບໍລິການສຳເລັດ');
+      showToast('ບັນທຶກບໍລິການສຳເລັດ');
     }
 
     function deleteService(serviceId) {
@@ -4321,127 +4396,79 @@
     }
 
     // =========================================================================
-    // 17. ADMIN: USERS, INVITATION EMAIL WORKFLOW & PERMISSIONS
+    // 17. ADMIN: 10 ADMINS & STAFF EMAIL INVITATION SYSTEM
     // =========================================================================
     function renderAdminUsers() {
-      const admins = db.users.filter(u => u.role === 'admin');
-      const staff = db.users.filter(u => u.role === 'staff');
-      const invitations = db.invitations || [];
-      const pendingCount = invitations.filter(i => i.status === 'pending').length;
-      const emailReady = Boolean(db.emailConfig && db.emailConfig.serviceId && db.emailConfig.templateId && db.emailConfig.publicKey);
+      const adminCount = db.users.filter(u => u.role === 'admin').length;
+      const invites = db.invitations || [];
+      const sentEmails = db.sentEmails || [];
+      const hasEmailJs = Boolean(db.emailConfig && db.emailConfig.serviceId && db.emailConfig.templateId && db.emailConfig.publicKey);
 
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-xl font-bold text-purple-950">${escapeHtml(getMenuLabel('admin-users'))}</h1>
-              <p class="text-xs text-slate-500">ກຳນົດສິດເຂົ້າເຖິງແຕ່ລະສາຂາ (${db.branches.length} ສາຂາ) • ລະບົບສົ່ງ Email ເຊີນພະນັກງານ</p>
+              <p class="text-xs text-slate-500">
+                ເຊີນແອັດມີນ ຫຼື ພະນັກງານຜ່ານ Email • ແອັດມີນສູງສຸດ <b>${MAX_ADMINS}</b> ຄົນ (ໃຊ້ໄປແລ້ວ <b>${adminCount} / ${MAX_ADMINS}</b>) •
+                ສະຖານະສົ່ງ Email ຈິງ: <b class="${hasEmailJs ? 'text-emerald-600' : 'text-amber-600'}">${hasEmailJs ? 'ຕັ້ງຄ່າ EmailJS ແລ້ວ' : 'ໂໝດສ້າງລິ້ງເຊີນ + ກ່ອງຈົດໝາຍໃນລະບົບ'}</b>
+              </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="openEmailConfigModal()" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-800 text-xs font-bold hover:bg-purple-50">
-                ⚙️ ຕັ້ງຄ່າສົ່ງ Email ຈິງ ${emailReady ? '<span class="text-emerald-600">(ພ້ອມແລ້ວ)</span>' : ''}
+              <button onclick="openEmailJsConfigModal()" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">
+                ⚙️ ຕັ້ງຄ່າສົ່ງ Email ຈິງ
               </button>
-              <button onclick="openEmployeeInboxModal()" class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white text-purple-800 text-xs font-bold hover:bg-purple-50">
-                📩 ກ່ອງຈົດໝາຍເຊີນ (${pendingCount})
+              <button onclick="openInviteUserModal('staff')" class="px-4 py-2 rounded-xl lavender-gradient text-white text-xs font-bold shadow-sm">
+                ✉️ ເຊີນພະນັກງານດ້ວຍ Email
               </button>
-              <button onclick="openUserModal('staff')" class="px-4 py-2 rounded-xl lavender-gradient text-white text-xs font-bold shadow-sm">+ ເຊີນພະນັກງານ / ແອັດມີນທາງ Email</button>
+              <button onclick="openInviteUserModal('admin')" ${adminCount >= MAX_ADMINS ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold ${adminCount >= MAX_ADMINS ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-purple-900 text-white hover:bg-purple-950'}">
+                + ເຊີນແອັດມີນ (${adminCount}/${MAX_ADMINS})
+              </button>
+            </div>
+          </div>
+
+          <div class="lavender-card rounded-3xl p-4 bg-purple-50/50 border border-purple-100 text-xs space-y-1">
+            <div class="font-bold text-purple-950">ຂັ້ນຕອນການເພີ່ມພະນັກງານ / ແອັດມີນດ້ວຍ Email:</div>
+            <div class="text-slate-600">
+              1. ກົດ <b>"✉️ ເຊີນພະນັກງານດ້ວຍ Email"</b> → ປ້ອນ Email, ເລືອກບົດບາດ, ເລືອກສາຂາ ແລະ ກຳນົດສິດການໃຊ້ງານ<br/>
+              2. ລະບົບສ້າງລິ້ງເຊີນສະເພາະ ແລະ ສົ່ງອີເມວ (ຜ່ານ EmailJS ຖ້າຕັ້ງຄ່າໄວ້ ຫຼື ເປີດ Mail / ສົ່ງລິ້ງໃຫ້ພະນັກງານ)<br/>
+              3. ພະນັກງານກົດລິ້ງເຊີນ → ກົດ <b>"ຢືນຢັນຄຳເຊີນ"</b> → ສ້າງລະຫັດຜ່ານຂອງຕົນເອງ → ເຂົ້າສູ່ລະບົບ <b>${escapeHtml(getBranding().clinicName)}</b> ໄດ້ທັນທີ
             </div>
           </div>
 
           <div class="lavender-card rounded-3xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="font-bold text-sm text-purple-950">1. ບັນຊີແອັດມີນ (${admins.length} / ${MAX_ADMINS} ຄົນ)</h2>
-                <p class="text-[11px] text-slate-500">ແອັດມີນສາມາດເບິ່ງສະຫຼຸບຍອດໄດ້ທຸກສາຂາ (${db.branches.length} ສາຂາ)</p>
-              </div>
-              ${admins.length < MAX_ADMINS ? `<button onclick="openUserModal('admin')" class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold">+ ເຊີນແອັດມີນເພີ່ມ</button>` : ''}
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-sm text-purple-950">ລາຍການຄຳເຊີນຜ່ານ Email (${invites.length})</h2>
+              ${invites.filter(i => i.status === 'pending').length > 0 ? `
+                <button onclick="openEmployeeInboxModal()" class="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-800 text-xs font-bold">
+                  📩 ເປີດໜ້າຕ່າງຈຳລອງພະນັກງານກົດລິ້ງເຊີນ
+                </button>
+              ` : ''}
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${admins.map(a => `
-                <div class="border border-purple-100 rounded-2xl p-4 bg-white flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-bold text-xs text-slate-800 truncate">${escapeHtml(a.name)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'invited' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
-                        ${a.status === 'invited' ? 'ລໍຖ້າຢືນຢັນ Email' : 'ໃຊ້ງານຢູ່'}
-                      </span>
-                    </div>
-                    <div class="text-[11px] text-purple-700 truncate">${escapeHtml(a.email)}</div>
-                  </div>
-                  <div class="flex gap-1.5 shrink-0">
-                    <button onclick="openUserModal('admin', '${a.id}')" class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-[11px] font-bold">ແກ້ໄຂ</button>
-                    ${a.id !== 'u1' ? `<button onclick="deleteUser('${a.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">ລຶບ</button>` : ''}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="lavender-card rounded-3xl p-5 space-y-3">
-            <h2 class="font-bold text-sm text-purple-950">2. ບັນຊີພະນັກງານ ແລະ ການກຳນົດສິດ (${staff.length} ຄົນ)</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${staff.map(st => {
-                const branchNames = (st.allowedBranches || []).map(id => getBranchName(id)).join(', ') || 'ຍັງບໍ່ໄດ້ກຳນົດສາຂາ';
-                const activePerms = PERMISSION_DEFS.filter(p => st.permissions && st.permissions[p.key]).map(p => p.label);
-                return `
-                  <div class="border border-purple-100 rounded-2xl p-4 bg-white space-y-2.5">
-                    <div class="flex justify-between items-start gap-2">
-                      <div>
-                        <div class="flex items-center gap-1.5">
-                          <span class="font-bold text-sm text-slate-800">${escapeHtml(st.name)}</span>
-                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.status === 'invited' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
-                            ${st.status === 'invited' ? 'ລໍຖ້າຢືນຢັນ Email' : 'Active'}
-                          </span>
-                        </div>
-                        <div class="text-xs text-slate-500">${escapeHtml(st.email)}</div>
-                        <div class="text-xs font-semibold text-purple-700 mt-0.5">ສາຂາ: ${escapeHtml(branchNames)}</div>
-                      </div>
-                      <div class="flex gap-1.5">
-                        <button onclick="openUserModal('staff', '${st.id}')" class="px-3 py-1 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold">ແກ້ໄຂສິດ</button>
-                        <button onclick="deleteUser('${st.id}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">ລຶບ</button>
-                      </div>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 pt-1">
-                      ${activePerms.length === 0 ? `<span class="text-[11px] text-rose-500">ຍັງບໍ່ໄດ້ເປີດສິດໃຊ້ງານ</span>` : activePerms.map(lbl => `
-                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">✓ ${escapeHtml(lbl)}</span>
-                      `).join('')}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="lavender-card rounded-3xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="font-bold text-sm text-purple-950">3. ປະຫວັດການສົ່ງຄຳເຊີນທາງ Email (${invitations.length} ລາຍການ)</h2>
-                <p class="text-[11px] text-slate-500">ກົດ "ກັອບປີ້ລິ້ງ" ເພື່ອສົ່ງໃຫ້ພະນັກງານທາງ WhatsApp/Email ຫຼື ກົດ "ເປີດລິ້ງຢືນຢັນ" ເພື່ອທົດລອງຂັ້ນຕອນທີ່ 4–6</p>
-              </div>
-              <button onclick="openEmployeeInboxModal()" class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold">ເບິ່ງກ່ອງຈົດໝາຍເຊີນ</button>
-            </div>
-            ${invitations.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">ຍັງບໍ່ມີປະຫວັດການສົ່ງຄຳເຊີນທາງ Email</p>` : `
-              <div class="space-y-2">
-                ${invitations.map(inv => {
+            ${invites.length === 0 ? `<p class="text-xs text-slate-400 py-3 text-center">ຍັງບໍ່ມີລາຍການສົ່ງຄຳເຊີນຜ່ານ Email</p>` : `
+              <div class="space-y-2.5">
+                ${invites.map(inv => {
                   const invUrl = buildInviteUrl(inv.token);
+                  const isPending = inv.status === 'pending';
                   return `
-                    <div class="border border-purple-100 rounded-2xl p-3.5 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                          <span class="font-bold text-slate-800">${escapeHtml(inv.name || inv.email)}</span>
-                          <span class="text-purple-700 font-semibold">(${escapeHtml(inv.email)})</span>
-                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${inv.status === 'accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                            ${inv.status === 'accepted' ? `✓ ຢືນຢັນ & ຕັ້ງລະຫັດແລ້ວ (${inv.acceptedAt || ''})` : '⏳ ລໍຖ້າພະນັກງານຢືນຢັນ'}
-                          </span>
+                    <div class="border border-purple-100 rounded-2xl p-3.5 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-bold text-sm text-slate-800">${escapeHtml(inv.email)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${inv.role === 'admin' ? 'bg-purple-900 text-white' : 'bg-purple-100 text-purple-700'}">${inv.role === 'admin' ? 'ແອັດມີນ (Admin)' : 'ພະນັກງານ (Staff)'}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${isPending ? 'ລໍຖ້າຢືນຢັນ & ຕັ້ງລະຫັດຜ່ານ' : 'ຢືນຢັນ & ຕັ້ງລະຫັດແລ້ວ'}</span>
                         </div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">ສົ່ງເມື່ອ: ${escapeHtml(inv.sentAt || '')} • ບົດບາດ: ${inv.role === 'admin' ? 'Admin' : 'Staff'}</div>
+                        <div class="text-[11px] text-slate-500">
+                          ຊື່: <b>${escapeHtml(inv.name || '-')}</b> •
+                          ສາຂາ: <b>${inv.role === 'admin' ? 'ທຸກສາຂາ' : escapeHtml((inv.allowedBranches || []).map(id => getBranchName(id)).join(', '))}</b> •
+                          ສົ່ງເມື່ອ: ${escapeHtml(inv.sentAt || '')}
+                        </div>
+                        <div class="text-[11px] text-purple-700 break-all">ລິ້ງເຊີນ: <span class="underline">${escapeHtml(invUrl)}</span></div>
                       </div>
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="copyTextToClipboard('${escapeHtml(invUrl)}')" class="px-2.5 py-1.5 rounded-xl bg-purple-50 text-purple-700 font-bold hover:bg-purple-100">📋 ກັອບປີ້ລິ້ງ</button>
-                        ${inv.status === 'pending' ? `
-                          <button onclick="openInviteFlow('${inv.token}')" class="px-2.5 py-1.5 rounded-xl lavender-gradient text-white font-bold">🔗 ເປີດລິ້ງຢືນຢັນ</button>
-                        ` : ''}
-                        <button onclick="deleteInvitation('${inv.id}')" class="px-2 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold">ລຶບ</button>
+                      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="copyTextToClipboard('${escapeHtml(invUrl)}', 'ກັອບປີ້ລິ້ງເຊີນສຳເລັດ!')" class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 font-bold hover:bg-purple-100">ກັອບປີ້ລິ້ງ</button>
+                        ${isPending ? `<button type="button" onclick="openInviteFlow('${inv.token}')" class="px-3 py-1.5 rounded-xl lavender-gradient text-white font-bold">ທົດລອງເປີດລິ້ງ</button>` : ''}
+                        <button type="button" onclick="deleteInvitation('${inv.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">ລຶບ</button>
                       </div>
                     </div>
                   `;
@@ -4449,85 +4476,74 @@
               </div>
             `}
           </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${db.users.map(u => {
+              const isSelf = session && session.userId === u.id;
+              const isPrimaryAdmin = u.id === 'u1';
+              const brNames = u.role === 'admin' ? 'ທຸກສາຂາ (Admin)' : ((u.allowedBranches || []).map(id => getBranchName(id)).join(', ') || 'ບໍ່ມີສາຂາ');
+              return `
+                <div class="lavender-card rounded-3xl p-5 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-slate-800">${escapeHtml(u.name)}</div>
+                      <div class="text-xs text-slate-400">${escapeHtml(u.email)} • ${escapeHtml(u.title || '')}</div>
+                      <div class="text-xs text-purple-700 font-semibold mt-0.5">ສາຂາ: ${escapeHtml(brNames)}</div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${u.role === 'admin' ? 'bg-purple-900 text-white' : 'bg-purple-100 text-purple-700'}">${u.role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ'}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.status === 'invited' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${u.status === 'invited' ? 'ລໍຖ້າຕັ້ງລະຫັດ' : 'ພ້ອມໃຊ້ງານ'}</span>
+                    </div>
+                  </div>
+                  ${u.role === 'staff' ? `
+                    <div class="flex flex-wrap gap-1">
+                      ${PERMISSION_DEFS.filter(p => u.permissions && u.permissions[p.key]).map(p => `<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-semibold">✓ ${p.label}</span>`).join('')}
+                    </div>
+                  ` : ''}
+                  <div class="flex gap-2 pt-1">
+                    <button onclick="openEditUserModal('${u.id}')" class="flex-1 py-2 rounded-xl border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-50">ແກ້ໄຂສິດ & ສາຂາ</button>
+                    ${!isSelf && !isPrimaryAdmin ? `<button onclick="deleteUser('${u.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">ລຶບ</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${sentEmails.length > 0 ? `
+            <div class="lavender-card rounded-3xl p-5 space-y-2">
+              <h2 class="font-bold text-sm text-purple-950">ປະຫວັດອີເມວເຊີນທີ່ສົ່ງອອກ (${sentEmails.length})</h2>
+              <div class="space-y-1.5 text-xs">
+                ${sentEmails.slice(0, 10).map(em => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50/50 rounded-xl px-3 py-2">
+                    <div><b>${escapeHtml(em.to)}</b> — ${escapeHtml(em.subject)} <span class="text-[10px] text-slate-400">(${escapeHtml(em.via)})</span></div>
+                    <span class="text-[11px] text-slate-500">${escapeHtml(em.sentAt)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
 
-    function openEmailConfigModal() {
-      const cfg = db.emailConfig || { serviceId: '', templateId: '', publicKey: '' };
-      openModal(`
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-base text-purple-950">⚙️ ຕັ້ງຄ່າສົ່ງ Email ຈິງ (EmailJS API)</h3>
-          <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
-        </div>
-        <p class="text-[11px] text-slate-500 mb-3 leading-relaxed">
-          ເພື່ອໃຫ້ລະບົບສົ່ງ Email ເຂົ້າ Gmail / Outlook ຂອງພະນັກງານອັດຕະໂນມັດໂດຍບໍ່ຕ້ອງໃຊ້ Server, ທ່ານສາມາດສະໝັກຟຣີໄດ້ທີ່ <b>emailjs.com</b> ແລ້ວນຳລະຫັດ 3 ຊ່ອງມາວາງ (ຖ້າຍັງບໍ່ໃສ່ ລະບົບຈະສົ່ງເຂົ້າ <b>ກ່ອງຈົດໝາຍເຊີນໃນລະບົບ</b> ແລະ <b>ເປີດແອັບ Email</b> ໃຫ້ທັນທີ).
-        </p>
-        <form onsubmit="saveEmailConfig(event)" class="space-y-3 text-xs">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">EmailJS Service ID</label>
-            <input id="ec-service" value="${escapeHtml(cfg.serviceId || '')}" placeholder="service_xxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">EmailJS Template ID (ຕົວແປ: {{to_email}}, {{to_name}}, {{clinic_name}}, {{invite_link}})</label>
-            <input id="ec-template" value="${escapeHtml(cfg.templateId || '')}" placeholder="template_xxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">EmailJS Public Key</label>
-            <input id="ec-pubkey" value="${escapeHtml(cfg.publicKey || '')}" placeholder="xxxxxxxxxxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
-          </div>
-          <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm">ບັນທຶກການຕັ້ງຄ່າ Email</button>
-        </form>
-      `);
-    }
-
-    function saveEmailConfig(e) {
-      e.preventDefault();
-      db.emailConfig = {
-        serviceId: document.getElementById('ec-service').value.trim(),
-        templateId: document.getElementById('ec-template').value.trim(),
-        publicKey: document.getElementById('ec-pubkey').value.trim()
-      };
-      saveDB(db);
-      closeModal();
-      render();
-      showToast('ບັນທຶກການຕັ້ງຄ່າສົ່ງ Email ສຳເລັດ');
-    }
-
     function openEmployeeInboxModal() {
-      const b = getBranding();
-      const invitations = db.invitations || [];
+      const pending = (db.invitations || []).filter(i => i.status === 'pending');
       openModal(`
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-base text-purple-950">📩 ກ່ອງຈົດໝາຍເຊີນພະນັກງານ (${escapeHtml(b.clinicName)})</h3>
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-base text-purple-950">📩 ກ່ອງຈົດໝາຍເຊີນພະນັກງານ (${pending.length})</h3>
           <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
         </div>
-        <p class="text-[11px] text-slate-500 mb-3">ຈຳລອງໜ້າຈໍ Email ທີ່ພະນັກງານໄດ້ຮັບ: ກົດປຸ່ມ <b>"ຢືນຢັນຄຳເຊີນ & ຕັ້ງລະຫັດຜ່ານ"</b> ໃນອີເມວເພື່ອເປີດໃຊ້ບັນຊີ</p>
-        <div class="space-y-3 max-h-[65vh] overflow-y-auto custom-scroll text-xs">
-          ${invitations.length === 0 ? `<div class="text-center py-8 text-slate-400">ຍັງບໍ່ມີຈົດໝາຍເຊີນໃນກ່ອງ</div>` : invitations.map(inv => {
+        <div class="space-y-2.5 text-xs">
+          ${pending.length === 0 ? `<p class="text-slate-400 text-center py-4">ບໍ່ມີຈົດໝາຍເຊີນທີ່ລໍຖ້າຢືນຢັນ</p>` : pending.map(inv => {
             const url = buildInviteUrl(inv.token);
             return `
-              <div class="border border-purple-200 rounded-2xl p-4 bg-purple-50/40 space-y-2">
-                <div class="flex items-center justify-between gap-2 border-b border-purple-100 pb-2">
-                  <div>
-                    <div class="font-bold text-purple-950">ຫົວຂໍ້: ຄຳເຊີນເຂົ້າຮ່ວມລະບົບ ${escapeHtml(b.clinicName)}</div>
-                    <div class="text-[11px] text-slate-500">ເຖິງ: <b>${escapeHtml(inv.email)}</b> (${escapeHtml(inv.name || '')})</div>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${inv.status === 'accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                    ${inv.status === 'accepted' ? 'ຢືນຢັນແລ້ວ' : 'ໃໝ່'}
-                  </span>
-                </div>
-                <p class="text-slate-600 leading-relaxed">
-                  ສະບາຍດີ <b>${escapeHtml(inv.name || inv.email)}</b>,<br/>
-                  Admin ຂອງ <b>${escapeHtml(b.clinicName)}</b> ໄດ້ເຊີນທ່ານເຂົ້າໃຊ້ງານລະບົບໃນຖານະ <b>${inv.role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ'}</b>. ກະລຸນາກົດປຸ່ມດ້ານລຸ່ມເພື່ອຢືນຢັນ ແລະ ສ້າງລະຫັດຜ່ານຂອງທ່ານ:
-                </p>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <button onclick="closeModal(); openInviteFlow('${inv.token}');" class="flex-1 py-2.5 px-3 rounded-xl lavender-gradient text-white font-bold text-xs shadow-xs">
-                    ${inv.status === 'accepted' ? 'ເບິ່ງສະຖານະການຢືນຢັນ' : '✓ ຢືນຢັນຄຳເຊີນ & ຕັ້ງລະຫັດຜ່ານ'}
-                  </button>
-                  <button onclick="copyTextToClipboard('${escapeHtml(url)}')" class="py-2.5 px-3 rounded-xl bg-white border border-purple-200 text-purple-700 font-bold text-xs">
-                    ກັອບປີ້ລິ້ງ
-                  </button>
+              <div class="border border-purple-200 rounded-2xl p-3.5 bg-purple-50/40 space-y-2">
+                <div class="font-bold text-purple-950">ຄຳເຊີນເຂົ້າ ${escapeHtml(getBranding().clinicName)}</div>
+                <div>ເຖິງ: <b>${escapeHtml(inv.email)}</b> (${inv.role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ'})</div>
+                <div class="text-[11px] text-slate-500 break-all">ລິ້ງ: ${escapeHtml(url)}</div>
+                <div class="flex gap-2 pt-1">
+                  <button onclick="closeModal(); openInviteFlow('${inv.token}');" class="flex-1 py-2 rounded-xl lavender-gradient text-white font-bold">ເປີດລິ້ງຢືນຢັນ & ຕັ້ງລະຫັດຜ່ານ</button>
+                  <button onclick="copyTextToClipboard('${escapeHtml(url)}')" class="px-3 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 font-bold">ກັອບປີ້ລິ້ງ</button>
                 </div>
               </div>
             `;
@@ -4536,78 +4552,92 @@
       `);
     }
 
-    async function sendInviteEmailViaEmailJS(inv) {
-      const cfg = db.emailConfig || {};
-      if (!cfg.serviceId || !cfg.templateId || !cfg.publicKey) return false;
-      const b = getBranding();
-      const inviteLink = buildInviteUrl(inv.token);
-      try {
-        const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            service_id: cfg.serviceId,
-            template_id: cfg.templateId,
-            user_id: cfg.publicKey,
-            template_params: {
-              to_email: inv.email,
-              to_name: inv.name || inv.email,
-              clinic_name: b.clinicName,
-              role_name: inv.role === 'admin' ? 'Admin' : 'Staff',
-              invite_link: inviteLink
-            }
-          })
-        });
-        return res.ok;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function openUserModal(role = 'staff', userId = null) {
-      const u = userId ? db.users.find(x => x.id === userId) : null;
-      const actualRole = u ? u.role : role;
-      const activeBr = getActiveWorkingBranchId();
+    function openEmailJsConfigModal() {
+      const cfg = db.emailConfig || { serviceId: '', templateId: '', publicKey: '' };
       openModal(`
         <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-base text-purple-950">${u ? 'ແກ້ໄຂຂໍ້ມູນ & ສິດບັນຊີ' : (actualRole === 'admin' ? 'ເຊີນແອັດມີນເພີ່ມທາງ Email' : 'ເພີ່ມ & ສົ່ງຄຳເຊີນພະນັກງານທາງ Email')}</h3>
+          <h3 class="font-bold text-base text-purple-950">⚙️ ຕັ້ງຄ່າສົ່ງ Email ຈິງ (EmailJS)</h3>
           <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
         </div>
-        <form onsubmit="saveUser(event, '${actualRole}', '${userId || ''}')" class="space-y-3 text-xs">
+        <p class="text-[11px] text-slate-500 mb-3">
+          ຖ້າໃສ່ຂໍ້ມູນ EmailJS ແລ້ວ ລະບົບຈະສົ່ງອີເມວເຊີນໄປຫາ Gmail/Outlook ຂອງພະນັກງານໂດຍກົງ (ຫາກຍັງບໍ່ໄດ້ໃສ່ ລະບົບຈະສ້າງລິ້ງເຊີນ + ເປີດ Mail ໃຫ້ທັນທີ)
+        </p>
+        <form onsubmit="saveEmailJsConfig(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">EmailJS Service ID</label>
+            <input id="ejs-service" value="${escapeHtml(cfg.serviceId || '')}" placeholder="service_xxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">EmailJS Template ID</label>
+            <input id="ejs-template" value="${escapeHtml(cfg.templateId || '')}" placeholder="template_xxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">EmailJS Public Key</label>
+            <input id="ejs-key" value="${escapeHtml(cfg.publicKey || '')}" placeholder="xxxxxxxxxxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">ບັນທຶກການຕັ້ງຄ່າ Email</button>
+        </form>
+      `);
+    }
+
+    function saveEmailJsConfig(e) {
+      e.preventDefault();
+      db.emailConfig = {
+        serviceId: document.getElementById('ejs-service').value.trim(),
+        templateId: document.getElementById('ejs-template').value.trim(),
+        publicKey: document.getElementById('ejs-key').value.trim()
+      };
+      saveDB(db);
+      closeModal();
+      render();
+      showToast('ບັນທຶກການຕັ້ງຄ່າ Email ສຳເລັດ');
+    }
+
+    function openInviteUserModal(role = 'staff') {
+      const adminCount = db.users.filter(u => u.role === 'admin').length;
+      if (role === 'admin' && adminCount >= MAX_ADMINS) {
+        showToast(`ຈຳກັດແອັດມີນສູງສຸດ ${MAX_ADMINS} ຄົນເທົ່ານັ້ນ`, 'error');
+        return;
+      }
+
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-base text-purple-950">${role === 'admin' ? `ເຊີນແອັດມີນດ້ວຍ Email (${adminCount}/${MAX_ADMINS})` : '✉️ ເຊີນພະນັກງານດ້ວຍ Email'}</h3>
+          <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
+        </div>
+        <form onsubmit="sendEmailInvitation(event)" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">ຊື່ ແລະ ນາມສະກຸນ *</label>
-              <input id="usr-name" required value="${escapeHtml(u ? u.name : '')}" placeholder="ຕົວຢ່າງ: ນາງ ສົມສະໄໝ" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+              <label class="block font-semibold text-slate-600 mb-1">ບົດບາດ</label>
+              <select id="inv-role" onchange="toggleInviteRoleFields(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 bg-white font-bold">
+                <option value="staff" ${role === 'staff' ? 'selected' : ''}>ພະນັກງານ (Staff)</option>
+                <option value="admin" ${role === 'admin' ? 'selected' : ''} ${adminCount >= MAX_ADMINS ? 'disabled' : ''}>ແອັດມີນ (Admin)</option>
+              </select>
             </div>
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">ອີເມວພະນັກງານ *</label>
-              <input id="usr-email" type="email" required value="${escapeHtml(u ? u.email : '')}" placeholder="staff@gmail.com" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+              <label class="block font-semibold text-slate-600 mb-1">ອີເມວພະນັກງານ / ແອັດມີນ *</label>
+              <input id="inv-email" type="email" required placeholder="staff@email.com" class="w-full px-3 py-2.5 rounded-xl border border-purple-200 font-semibold" />
             </div>
           </div>
 
-          ${u ? `
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">ລະຫັດຜ່ານປັດຈຸບັນ (ປ່ຽນໄດ້ຖ້າຕ້ອງການ)</label>
-              <input id="usr-pass" value="${escapeHtml(u.password || '')}" placeholder="ຍັງລໍຖ້າພະນັກງານຕັ້ງເອງ..." class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+              <label class="block font-semibold text-slate-600 mb-1">ຊື່ (ຖ້າຮູ້ລ່ວງໜ້າ)</label>
+              <input id="inv-name" placeholder="ຊື່-ນາມສະກຸນ" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
             </div>
-          ` : `
-            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 space-y-1.5">
-              <div class="font-bold text-purple-900">✉️ ວິທີການສ້າງລະຫັດຜ່ານ: ພະນັກງານຈະຕັ້ງເອງຜ່ານ Email</div>
-              <p class="text-[11px] text-slate-600">ເມື່ອທ່ານກົດ <b>"ບັນທຶກ & ສົ່ງ Email ເຊີນ"</b> ລະບົບຈະສ້າງລິ້ງຢືນຢັນສົ່ງໄປທີ່ອີເມວຂ້າງເທິງ ເພື່ອໃຫ້ພະນັກງານກົດຢືນຢັນ ແລະ ຕັ້ງລະຫັດຜ່ານຂອງຕົນເອງ.</p>
-              <label class="flex items-center gap-2 font-semibold text-purple-800 pt-1 cursor-pointer">
-                <input id="usr-open-mailto" type="checkbox" checked class="accent-purple-600" />
-                <span>ເປີດແອັບ Email (Gmail/Mail) ພ້ອມຂໍ້ຄວາມເຊີນອັດຕະໂນມັດ</span>
-              </label>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ຕຳແໜ່ງ</label>
+              <input id="inv-title" value="${role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ'}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
             </div>
-          `}
+          </div>
 
-          ${actualRole === 'staff' ? `
+          <div id="inv-staff-scope" class="${role === 'admin' ? 'hidden' : ''} space-y-2.5">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1.5">ກຳນົດສາຂາທີ່ພະນັກງານຄົນນີ້ເຂົ້າເບິ່ງ/ເຮັດວຽກໄດ້ (${db.branches.length} ສາຂາ)</label>
-              <div class="grid grid-cols-1 gap-1.5 bg-purple-50/70 p-3 rounded-2xl">
-                ${db.branches.map(b => `
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" name="usr-branch" value="${b.id}" ${u ? (u.allowedBranches || []).includes(b.id) ? 'checked' : '' : (b.id === activeBr ? 'checked' : '')} class="accent-purple-600" />
+              <label class="block font-semibold text-slate-600 mb-1">ເລືອກສາຂາທີ່ໃຫ້ເຂົ້າເຖິງໄດ້ *</label>
+              <div class="flex flex-wrap gap-2">
+                ${db.branches.map((b, idx) => `
+                  <label class="flex items-center gap-1.5 bg-purple-50 px-3 py-1.5 rounded-xl cursor-pointer font-semibold">
+                    <input type="checkbox" name="inv-br" value="${b.id}" ${idx === 0 ? 'checked' : ''} class="accent-purple-600" />
                     <span>${escapeHtml(b.name)}</span>
                   </label>
                 `).join('')}
@@ -4615,128 +4645,262 @@
             </div>
 
             <div>
-              <label class="block font-semibold text-slate-600 mb-1.5">ກຳນົດສິດການເຮັດວຽກ (Permission)</label>
-              <div class="grid grid-cols-2 gap-1.5 bg-purple-50/70 p-3 rounded-2xl">
+              <label class="block font-semibold text-slate-600 mb-1">ສິດການໃຊ້ງານ</label>
+              <div class="grid grid-cols-2 gap-1.5 bg-purple-50/60 p-3 rounded-2xl">
                 ${PERMISSION_DEFS.map(p => `
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" name="usr-perm" value="${p.key}" ${u ? (u.permissions && u.permissions[p.key] ? 'checked' : '') : (['counter', 'appointments', 'courses', 'clients', 'expenses', 'commissions'].includes(p.key) ? 'checked' : '')} class="accent-purple-600" />
-                    <span>${escapeHtml(p.label)}</span>
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" name="inv-perm" value="${p.key}" ${['counter', 'appointments', 'courses', 'clients', 'expenses', 'commissions'].includes(p.key) ? 'checked' : ''} class="accent-purple-600" />
+                    <span>${p.label}</span>
                   </label>
                 `).join('')}
               </div>
             </div>
-          ` : `<p class="text-[11px] text-purple-700 bg-purple-50 p-3 rounded-xl">ບັນຊີແອັດມີນຈະສາມາດເບິ່ງ ແລະ ສະຫຼຸບຍອດໄດ້ທຸກສາຂາ (${db.branches.length} ສາຂາ) ໂດຍອັດຕະໂນມັດ</p>`}
+          </div>
 
           <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">
-            ${u ? 'ບັນທຶກການແກ້ໄຂ' : 'ບັນທຶກ & ສົ່ງ Email ເຊີນ'}
+            ✉️ ສົ່ງຄຳເຊີນ & ສ້າງລິ້ງຕັ້ງລະຫັດຜ່ານ
           </button>
         </form>
       `);
     }
 
-    async function saveUser(e, role, userId) {
+    function toggleInviteRoleFields(val) {
+      const box = document.getElementById('inv-staff-scope');
+      if (box) {
+        if (val === 'admin') box.classList.add('hidden');
+        else box.classList.remove('hidden');
+      }
+    }
+
+    async function sendEmailInvitation(e) {
       e.preventDefault();
-      const name = document.getElementById('usr-name').value.trim();
-      const email = document.getElementById('usr-email').value.trim().toLowerCase();
+      const role = document.getElementById('inv-role').value;
+      const adminCount = db.users.filter(u => u.role === 'admin').length;
+      if (role === 'admin' && adminCount >= MAX_ADMINS) {
+        showToast(`ຈຳກັດແອັດມີນສູງສຸດ ${MAX_ADMINS} ຄົນເທົ່ານັ້ນ`, 'error');
+        return;
+      }
+
+      const email = document.getElementById('inv-email').value.trim().toLowerCase();
+      const name = document.getElementById('inv-name').value.trim() || email.split('@')[0];
+      const title = document.getElementById('inv-title').value.trim() || (role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ');
+
       const allowedBranches = role === 'admin'
         ? db.branches.map(b => b.id)
-        : Array.from(document.querySelectorAll('input[name="usr-branch"]:checked')).map(el => el.value);
+        : Array.from(document.querySelectorAll('input[name="inv-br"]:checked')).map(x => x.value);
+
+      if (role === 'staff' && allowedBranches.length === 0) {
+        showToast('ກະລຸນາເລືອກສາຂາຢ່າງໜ້ອຍ 1 ສາຂາ', 'error');
+        return;
+      }
+
       const permissions = {};
+      PERMISSION_DEFS.forEach(p => { permissions[p.key] = false; });
       if (role === 'staff') {
-        document.querySelectorAll('input[name="usr-perm"]:checked').forEach(el => { permissions[el.value] = true; });
+        Array.from(document.querySelectorAll('input[name="inv-perm"]:checked')).forEach(x => {
+          permissions[x.value] = true;
+        });
       }
 
-      if (userId) {
-        const u = db.users.find(x => x.id === userId);
-        const passInput = document.getElementById('usr-pass');
-        const password = passInput ? passInput.value.trim() : (u ? u.password : '');
-        if (u) Object.assign(u, { name, email, password, allowedBranches, permissions });
-        saveDB(db);
-        closeModal();
-        render();
-        showToast('ບັນທຶກການແກ້ໄຂບັນຊີສຳເລັດ');
-        return;
+      let targetUser = db.users.find(u => u.email.toLowerCase() === email);
+      if (targetUser) {
+        targetUser.name = name;
+        targetUser.title = title;
+        targetUser.role = role;
+        targetUser.allowedBranches = allowedBranches;
+        targetUser.permissions = permissions;
+        if (targetUser.status !== 'active') targetUser.status = 'invited';
+      } else {
+        targetUser = {
+          id: genId('u'),
+          name,
+          title,
+          email,
+          password: '',
+          role,
+          status: 'invited',
+          allowedBranches,
+          permissions
+        };
+        db.users.push(targetUser);
       }
-
-      if (role === 'admin' && db.users.filter(u => u.role === 'admin').length >= MAX_ADMINS) {
-        showToast(`ຄົບຈຳນວນແອັດມີນສູງສຸດ ${MAX_ADMINS} ຄົນແລ້ວ`, 'error');
-        return;
-      }
-      if (db.users.some(u => u.email.toLowerCase() === email)) {
-        showToast('ອີເມວນີ້ມີໃນລະບົບແລ້ວ', 'error');
-        return;
-      }
-
-      const newUserId = genId('u');
-      const newUser = {
-        id: newUserId,
-        name,
-        title: role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ',
-        email,
-        password: '',
-        role,
-        status: 'invited',
-        allowedBranches,
-        permissions
-      };
-      db.users.push(newUser);
 
       const token = genInviteToken();
-      const inv = {
+      const inviteUrl = buildInviteUrl(token);
+      const clinicName = getBranding().clinicName;
+      const invRecord = {
         id: genId('inv'),
         token,
-        userId: newUserId,
-        name,
+        userId: targetUser.id,
         email,
+        name,
+        title,
         role,
         allowedBranches,
         permissions,
         status: 'pending',
-        sentAt: `${todayISO()} ${nowTimeStr()}`,
-        acceptedAt: ''
+        sentAt: `${todayISO()} ${nowTimeStr()}`
       };
-      if (!Array.isArray(db.invitations)) db.invitations = [];
-      db.invitations.unshift(inv);
-      saveDB(db);
+      db.invitations.unshift(invRecord);
 
-      const apiSent = await sendInviteEmailViaEmailJS(inv);
-      const inviteUrl = buildInviteUrl(token);
-      const openMailto = document.getElementById('usr-open-mailto')?.checked;
-
-      if (!apiSent && openMailto) {
-        const b = getBranding();
-        const subject = encodeURIComponent(`ຄຳເຊີນເຂົ້າຮ່ວມລະບົບ ${b.clinicName}`);
-        const body = encodeURIComponent(
-          `ສະບາຍດີ ${name},\n\nAdmin ຂອງ ${b.clinicName} ໄດ້ເຊີນທ່ານເຂົ້າໃຊ້ງານລະບົບໃນຖານະ ${role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ'}.\nກະລຸນາກົດລິ້ງດ້ານລຸ່ມເພື່ອຢືນຢັນ ແລະ ຕັ້ງລະຫັດຜ່ານຂອງທ່ານ:\n${inviteLinkForMail(inviteUrl)}\n\nຂອບໃຈ`
-        );
-        try { window.open(`mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`, '_blank'); } catch (err) {}
+      let viaLabel = 'ສ້າງລິ້ງເຊີນ + ກ່ອງຈົດໝາຍ';
+      const cfg = db.emailConfig || {};
+      if (cfg.serviceId && cfg.templateId && cfg.publicKey) {
+        try {
+          const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: cfg.serviceId,
+              template_id: cfg.templateId,
+              user_id: cfg.publicKey,
+              template_params: {
+                to_email: email,
+                to_name: name,
+                clinic_name: clinicName,
+                role_label: role === 'admin' ? 'ແອັດມີນ' : 'ພະນັກງານ',
+                invite_link: inviteUrl
+              }
+            })
+          });
+          if (resp.ok) {
+            viaLabel = 'ສົ່ງອີເມວຜ່ານ EmailJS ສຳເລັດ';
+          }
+        } catch (err) {
+          viaLabel = 'ສ້າງລິ້ງເຊີນ (ກວດສອບການເຊື່ອມຕໍ່ EmailJS)';
+        }
       }
 
+      db.sentEmails.unshift({
+        id: genId('em'),
+        to: email,
+        subject: `ຄຳເຊີນເຂົ້າໃຊ້ງານລະບົບ ${clinicName}`,
+        inviteUrl,
+        via: viaLabel,
+        sentAt: `${todayISO()} ${nowTimeStr()}`
+      });
+
+      saveDB(db);
       closeModal();
       render();
-      showToast(apiSent ? `ສົ່ງ Email ຈິງໄປທີ່ ${email} ສຳເລັດ!` : `ສ້າງຄຳເຊີນສົ່ງໄປທີ່ ${email} ແລ້ວ (ກົດເບິ່ງໃນກ່ອງຈົດໝາຍເຊີນໄດ້ເລີຍ)`);
-    }
 
-    function inviteLinkForMail(u) {
-      return u;
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-base text-purple-950">✉️ ສົ່ງຄຳເຊີນໄປຫາ ${escapeHtml(email)} ແລ້ວ!</h3>
+          <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-emerald-800 font-semibold">
+            ✓ ສະຖານະ: ${escapeHtml(viaLabel)}
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ລິ້ງເຊີນສຳລັບພະນັກງານກົດຢືນຢັນ & ຕັ້ງລະຫັດຜ່ານ:</label>
+            <input readonly value="${escapeHtml(inviteUrl)}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/50 text-purple-900 font-mono text-[11px]" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="copyTextToClipboard('${escapeHtml(inviteUrl)}')" class="flex-1 py-2.5 rounded-xl bg-purple-600 text-white font-bold">ກັອບປີ້ລິ້ງເຊີນ</button>
+            <button onclick="closeModal(); openInviteFlow('${token}');" class="flex-1 py-2.5 rounded-xl lavender-gradient text-white font-bold">ທົດລອງເປີດລິ້ງເຊີນ</button>
+          </div>
+        </div>
+      `);
     }
 
     function deleteInvitation(invId) {
       db.invitations = (db.invitations || []).filter(i => i.id !== invId);
       saveDB(db);
       render();
-      showToast('ລຶບປະຫວັດຄຳເຊີນແລ້ວ', 'info');
+      showToast('ລຶບຄຳເຊີນແລ້ວ', 'info');
+    }
+
+    function openEditUserModal(userId) {
+      const u = db.users.find(x => x.id === userId);
+      if (!u) return;
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-base text-purple-950">ແກ້ໄຂບັນຊີ: ${escapeHtml(u.name)}</h3>
+          <button onclick="closeModal()" class="font-bold text-slate-400">✕</button>
+        </div>
+        <form onsubmit="saveEditedUser(event, '${u.id}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ຊື່ *</label>
+              <input id="eu-name" required value="${escapeHtml(u.name)}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ຕຳແໜ່ງ</label>
+              <input id="eu-title" value="${escapeHtml(u.title || '')}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ອີເມວ *</label>
+              <input id="eu-email" type="email" required value="${escapeHtml(u.email)}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ລະຫັດຜ່ານ *</label>
+              <input id="eu-pass" type="text" required value="${escapeHtml(u.password)}" class="w-full px-3 py-2.5 rounded-xl border border-purple-200" />
+            </div>
+          </div>
+          ${u.role === 'staff' ? `
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ສາຂາທີ່ເຂົ້າເຖິງໄດ້</label>
+              <div class="flex flex-wrap gap-2">
+                ${db.branches.map(b => `
+                  <label class="flex items-center gap-1.5 bg-purple-50 px-3 py-1.5 rounded-xl cursor-pointer">
+                    <input type="checkbox" name="eu-br" value="${b.id}" ${(u.allowedBranches || []).includes(b.id) ? 'checked' : ''} class="accent-purple-600" />
+                    <span>${escapeHtml(b.name)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ສິດການໃຊ້ງານ</label>
+              <div class="grid grid-cols-2 gap-1.5 bg-purple-50/60 p-3 rounded-2xl">
+                ${PERMISSION_DEFS.map(p => `
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" name="eu-perm" value="${p.key}" ${u.permissions && u.permissions[p.key] ? 'checked' : ''} class="accent-purple-600" />
+                    <span>${p.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <button type="submit" class="w-full py-3 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">ບັນທຶກການແກ້ໄຂ</button>
+        </form>
+      `);
+    }
+
+    function saveEditedUser(e, userId) {
+      e.preventDefault();
+      const u = db.users.find(x => x.id === userId);
+      if (!u) return;
+      u.name = document.getElementById('eu-name').value.trim();
+      u.title = document.getElementById('eu-title').value.trim();
+      u.email = document.getElementById('eu-email').value.trim();
+      u.password = document.getElementById('eu-pass').value.trim();
+      if (u.status === 'invited' && u.password) u.status = 'active';
+      if (u.role === 'staff') {
+        u.allowedBranches = Array.from(document.querySelectorAll('input[name="eu-br"]:checked')).map(x => x.value);
+        const perms = {};
+        PERMISSION_DEFS.forEach(p => { perms[p.key] = false; });
+        Array.from(document.querySelectorAll('input[name="eu-perm"]:checked')).forEach(x => { perms[x.value] = true; });
+        u.permissions = perms;
+      }
+      saveDB(db);
+      closeModal();
+      render();
+      showToast('ບັນທຶກການແກ້ໄຂສຳເລັດ');
     }
 
     function deleteUser(userId) {
-      db.users = db.users.filter(x => x.id !== userId);
+      db.users = db.users.filter(u => u.id !== userId);
       saveDB(db);
       render();
-      showToast('ລຶບບັນຊີສຳເລັດ', 'info');
+      showToast('ລຶບບັນຊີແລ້ວ', 'info');
     }
 
     // =========================================================================
-    // 18. ADMIN: THEME, LOGO & CUSTOM LABELS
+    // 18. ADMIN: THEME, BRANDING & FEATURE RENAMING
     // =========================================================================
     function renderAdminTheme() {
       const b = getBranding();
@@ -4745,93 +4909,112 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-xl font-bold text-purple-950">${escapeHtml(getMenuLabel('admin-theme'))}</h1>
-              <p class="text-xs text-slate-500">ປ່ຽນໂລໂກ້, ຊື່ຄລີນິກ, ສີໜ້າເວັບ ແລະ ແກ້ໄຂຊື່ເມນູ/ຟີເຈີ້ທັງໝົດໄດ້ຕາມຕ້ອງການ</p>
+              <p class="text-xs text-slate-500">ປ່ຽນຊື່ລະບົບ, ໂລໂກ້, ຊຸດສີ ແລະ ປ່ຽນຊື່ຟີເຈີເມນູໄດ້ທັງໝົດ</p>
             </div>
-            <button onclick="resetBrandingToDefault()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50">
+            <button onclick="resetBrandingDefault()" class="px-4 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-slate-700 hover:bg-purple-50">
               ຄືນຄ່າເລີ່ມຕົ້ນ
             </button>
           </div>
 
           <form onsubmit="saveBrandingSettings(event)" class="space-y-5">
             <div class="lavender-card rounded-3xl p-5 space-y-4">
-              <h2 class="font-bold text-sm text-purple-950">1. ໂລໂກ້ ແລະ ຊື່ຄລີນິກ / ຮ້ານ</h2>
-              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div class="flex items-center gap-3">
-                  ${renderLogoBadge('w-16 h-16', 'text-xl')}
-                  <div class="space-y-1.5">
-                    <label class="inline-block px-3.5 py-2 rounded-xl lavender-gradient text-white text-xs font-bold cursor-pointer shadow-xs">
-                      ອັບໂຫຼດຮູບໂລໂກ້ໃໝ່
-                      <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
-                    </label>
-                    ${b.logoDataUrl ? `<button type="button" onclick="removeBrandingLogo()" class="block text-[11px] text-rose-600 font-semibold">ລຶບຮູບໂລໂກ້</button>` : `<div class="text-[11px] text-slate-400">ຮອງຮັບໄຟລ໌ PNG, JPG</div>`}
-                  </div>
+              <h2 class="font-bold text-sm text-purple-950">1. ຊື່ລະບົບ & ໂລໂກ້</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ຊື່ລະບົບ / ຊື່ຄລີນິກ *</label>
+                  <input id="th-clinic-name" required value="${escapeHtml(b.clinicName)}" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 font-bold" />
                 </div>
-                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-xs">
-                  <div>
-                    <label class="block font-semibold text-slate-600 mb-1">ຊື່ຄລີນິກ / ແບຣນ *</label>
-                    <input id="br-clinic-name" required value="${escapeHtml(b.clinicName)}" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 font-bold" />
-                  </div>
-                  <div>
-                    <label class="block font-semibold text-slate-600 mb-1">ຄຳອະທິບາຍໃຕ້ຊື່ (ປ່ອຍວ່າງເພື່ອສະແດງຈຳນວນສາຂາ)</label>
-                    <input id="br-clinic-sub" value="${escapeHtml(b.clinicSubtitle || '')}" placeholder="ເຊັ່ນ: Beauty & Spa Clinic" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200" />
-                  </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ຄຳອະທິບາຍຍ່ອຍ (ຫວ່າງໄວ້ = ສະແດງຊື່ສາຂາອັດຕະໂນມັດ)</label>
+                  <input id="th-clinic-sub" value="${escapeHtml(b.clinicSubtitle || '')}" placeholder="ຫວ່າງໄວ້ເພື່ອສະແດງຊື່ສາຂາ" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200" />
+                </div>
+              </div>
+              <div class="flex items-center gap-4 pt-1">
+                <div id="th-logo-preview">${renderLogoBadge('w-16 h-16', 'text-base')}</div>
+                <div class="space-y-1.5 text-xs">
+                  <label class="inline-block px-3.5 py-2 rounded-xl bg-purple-50 text-purple-700 font-bold cursor-pointer hover:bg-purple-100">
+                    ອັບໂຫຼດຮູບໂລໂກ້ໃໝ່
+                    <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                  </label>
+                  ${b.logoDataUrl ? `<button type="button" onclick="clearLogoImage()" class="ml-2 px-3 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold">ລຶບໂລໂກ້</button>` : ''}
+                  <div class="text-[11px] text-slate-400">ຮອງຮັບ PNG, JPG, WEBP</div>
                 </div>
               </div>
             </div>
 
             <div class="lavender-card rounded-3xl p-5 space-y-4">
-              <h2 class="font-bold text-sm text-purple-950">2. ເລືອກໂທນສີໜ້າເວັບ</h2>
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <h2 class="font-bold text-sm text-purple-950">2. ຊຸດສີຫຼັກຂອງໜ້າເວັບ</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 ${THEME_PRESETS.map(p => `
-                  <button type="button" onclick="applyThemePreset('${p.id}')" class="p-3 rounded-2xl border text-left transition hover:shadow-xs ${b.primaryColor === p.primary ? 'border-slate-900 bg-purple-50/60' : 'border-slate-200 bg-white'}">
-                    <div class="w-7 h-7 rounded-full mb-2 shadow-xs" style="background:${p.primary}"></div>
-                    <div class="text-xs font-bold text-slate-800">${escapeHtml(p.name)}</div>
+                  <button type="button" onclick="applyThemePreset('${p.id}')" class="p-3 rounded-2xl border text-left transition ${b.primaryColor === p.primary ? 'border-purple-600 bg-purple-50/70' : 'border-slate-200 bg-white'}">
+                    <div class="flex items-center gap-2 mb-1.5">
+                      <span class="w-5 h-5 rounded-full" style="background:${p.primary}"></span>
+                      <span class="font-bold text-xs text-slate-800 truncate">${escapeHtml(p.name)}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400">${p.primary}</div>
                   </button>
                 `).join('')}
               </div>
-              <div class="flex flex-wrap items-center gap-3 pt-2 text-xs">
-                <label class="font-semibold text-slate-600">ຫຼື ເລືອກສີຫຼັກເອງ:</label>
-                <input id="br-custom-color" type="color" value="${escapeHtml(b.primaryColor)}" onchange="applyCustomHexColor(this.value)" class="w-10 h-10 rounded-xl border border-purple-200 cursor-pointer" />
-                <span class="text-slate-500 font-mono">${escapeHtml(b.primaryColor)}</span>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ສີຫຼັກ (Primary)</label>
+                  <div class="flex items-center gap-2">
+                    <input id="th-primary" type="color" value="${b.primaryColor || '#7c3aed'}" class="w-11 h-10 rounded-xl border border-purple-200 cursor-pointer" />
+                    <input id="th-primary-hex" type="text" value="${b.primaryColor || '#7c3aed'}" oninput="document.getElementById('th-primary').value=this.value" class="flex-1 px-3 py-2 rounded-xl border border-purple-200 font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ສີເຂັ້ມ (Dark Accent)</label>
+                  <div class="flex items-center gap-2">
+                    <input id="th-dark" type="color" value="${b.darkColor || '#5b21b6'}" class="w-11 h-10 rounded-xl border border-purple-200 cursor-pointer" />
+                    <input id="th-dark-hex" type="text" value="${b.darkColor || '#5b21b6'}" oninput="document.getElementById('th-dark').value=this.value" class="flex-1 px-3 py-2 rounded-xl border border-purple-200 font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ສີພື້ນຫຼັງໜ້າເວັບ (Background)</label>
+                  <div class="flex items-center gap-2">
+                    <input id="th-bg" type="color" value="${b.bgColor || '#faf8ff'}" class="w-11 h-10 rounded-xl border border-purple-200 cursor-pointer" />
+                    <input id="th-bg-hex" type="text" value="${b.bgColor || '#faf8ff'}" oninput="document.getElementById('th-bg').value=this.value" class="flex-1 px-3 py-2 rounded-xl border border-purple-200 font-mono" />
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="lavender-card rounded-3xl p-5 space-y-4">
-              <h2 class="font-bold text-sm text-purple-950">3. ປັບປ່ຽນຊື່ຟີເຈີ້ ແລະ ເມນູຕ່າງໆ</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="lavender-card rounded-3xl p-5 space-y-3">
+              <h2 class="font-bold text-sm text-purple-950">3. ປ່ຽນຊື່ຟີເຈີ / ເມນູຕ່າງໆໃນລະບົບ</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 ${DEFAULT_MENU_META.map(m => `
                   <div>
-                    <label class="block text-[11px] text-slate-400 mb-1">ຄ່າເລີ່ມຕົ້ນ: ${escapeHtml(m.label)}</label>
-                    <input id="fn-${m.id}" required value="${escapeHtml(getMenuLabel(m.id))}" class="w-full px-3 py-2 rounded-xl border border-purple-200 font-semibold text-slate-800" />
+                    <label class="block font-semibold text-slate-500 mb-1">ຄ່າເລີ່ມຕົ້ນ: ${escapeHtml(m.label)}</label>
+                    <input name="feat-name-${m.id}" value="${escapeHtml(getMenuLabel(m.id))}" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 font-semibold" />
                   </div>
                 `).join('')}
               </div>
             </div>
 
             <button type="submit" class="w-full py-3.5 rounded-2xl lavender-gradient text-white font-bold text-sm shadow-md">
-              ບັນທຶກການຕົບແຕ່ງ & ຊື່ຟີເຈີ້ທັງໝົດ
+              ບັນທຶກການຕົບແຕ່ງ & ນຳໃຊ້ທັນທີ
             </button>
           </form>
         </div>
       `;
     }
 
+    let pendingLogoDataUrl = null;
     async function handleLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const b = getBranding();
-      b.logoDataUrl = await compressImageFile(file, 300, 0.85);
-      saveDB(db);
-      render();
-      showToast('ອັບໂຫຼດໂລໂກ້ສຳເລັດ');
+      pendingLogoDataUrl = await compressImageFile(file, 300, 0.85);
+      const prev = document.getElementById('th-logo-preview');
+      if (prev) prev.innerHTML = `<img src="${pendingLogoDataUrl}" class="w-16 h-16 rounded-2xl object-cover border border-purple-200" />`;
     }
 
-    function removeBrandingLogo() {
-      const b = getBranding();
-      b.logoDataUrl = '';
-      saveDB(db);
-      render();
-      showToast('ລຶບໂລໂກ້ແລ້ວ', 'info');
+    function clearLogoImage() {
+      pendingLogoDataUrl = '';
+      getBranding().logoDataUrl = '';
+      const prev = document.getElementById('th-logo-preview');
+      if (prev) prev.innerHTML = renderLogoBadge('w-16 h-16', 'text-base');
     }
 
     function applyThemePreset(presetId) {
@@ -4844,45 +5027,53 @@
       b.softColor2 = p.soft2;
       b.bgColor = p.bg;
       saveDB(db);
+      applyBrandingTheme();
       render();
-      showToast(`ປ່ຽນໂທນສີເປັນ ${p.name}`);
-    }
-
-    function applyCustomHexColor(hex) {
-      const b = getBranding();
-      b.primaryColor = hex;
-      b.darkColor = darkenHex(hex, 0.72);
-      b.softColor = tintHex(hex, 0.91);
-      b.softColor2 = tintHex(hex, 0.84);
-      b.bgColor = tintHex(hex, 0.96);
-      saveDB(db);
-      render();
+      showToast(`ປ່ຽນເປັນຊຸດສີ ${p.name} ແລ້ວ`);
     }
 
     function saveBrandingSettings(e) {
       e.preventDefault();
       const b = getBranding();
-      b.clinicName = document.getElementById('br-clinic-name').value.trim() || 'MoMay Beauty';
-      b.clinicSubtitle = document.getElementById('br-clinic-sub').value.trim();
-      if (!b.featureNames) b.featureNames = {};
+      b.clinicName = document.getElementById('th-clinic-name').value.trim() || 'MoMay Beauty';
+      b.clinicSubtitle = document.getElementById('th-clinic-sub').value.trim();
+      if (pendingLogoDataUrl !== null) {
+        b.logoDataUrl = pendingLogoDataUrl;
+        pendingLogoDataUrl = null;
+      }
+      const primary = document.getElementById('th-primary').value;
+      const dark = document.getElementById('th-dark').value;
+      const bg = document.getElementById('th-bg').value;
+      b.primaryColor = primary;
+      b.darkColor = dark || darkenHex(primary, 0.78);
+      b.softColor = tintHex(primary, 0.92);
+      b.softColor2 = tintHex(primary, 0.86);
+      b.bgColor = bg;
+
+      const newFeatureNames = {};
       DEFAULT_MENU_META.forEach(m => {
-        const inp = document.getElementById(`fn-${m.id}`);
-        if (inp && inp.value.trim()) b.featureNames[m.id] = inp.value.trim();
+        const inp = document.querySelector(`input[name="feat-name-${m.id}"]`);
+        newFeatureNames[m.id] = (inp && inp.value.trim()) ? inp.value.trim() : m.label;
       });
+      b.featureNames = newFeatureNames;
+
       saveDB(db);
+      applyBrandingTheme();
       render();
-      showToast('ບັນທຶກການຕັ້ງຄ່າໜ້າເວັບສຳເລັດ!');
+      showToast('ບັນທຶກການຕົບແຕ່ງໜ້າເວັບສຳເລັດ!');
     }
 
-    function resetBrandingToDefault() {
+    function resetBrandingDefault() {
+      pendingLogoDataUrl = null;
       db.branding = defaultBranding();
       saveDB(db);
+      applyBrandingTheme();
       render();
       showToast('ຄືນຄ່າເລີ່ມຕົ້ນສຳເລັດ', 'info');
     }
 
     // =========================================================================
-    // 19. MAIN RENDER LOOP
+    // 19. ROOT RENDER LOOP
     // =========================================================================
     function render() {
       applyBrandingTheme();
@@ -4891,19 +5082,21 @@
 
       if (uiState.inviteToken) {
         app.innerHTML = renderInviteAcceptanceView();
-      } else if (!session) {
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      if (!session) {
         app.innerHTML = renderLogin();
-      } else if (isClientSession()) {
+      } else if (session.role === 'client') {
         app.innerHTML = renderClientPortal();
       } else {
         app.innerHTML = renderMainApp();
       }
 
-      if (window.lucide) {
-        lucide.createIcons();
-      }
-      if (session && !isClientSession() && uiState.activeTab === 'summary') {
-        renderSummaryChart();
+      if (window.lucide) window.lucide.createIcons();
+      if (session && session.role !== 'client' && uiState.activeTab === 'summary' && isAdmin()) {
+        setTimeout(mountSummaryChart, 0);
       }
     }
 
